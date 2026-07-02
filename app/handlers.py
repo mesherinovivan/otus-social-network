@@ -17,14 +17,3 @@ def unique_violation_handler(
         content={"detail": "Указанный email уже зарегистрирован"},
         status_code=HTTP_409_CONFLICT,
     )
-
-
-def generic_error_handler(
-    state: State,
-    exc: Exception,
-) -> Response:
-    """Handle unexpected errors."""
-    return Response(
-        content={"detail": f"Внутренняя ошибка сервера {exc}"},
-        status_code=HTTP_500_INTERNAL_SERVER_ERROR,
-    )
