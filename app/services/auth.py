@@ -6,44 +6,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
-from jwt import DecodeError, ExpiredSignatureError, decode, encode
 from pydantic import BaseModel
 
 from app.config import settings
+from app.security.jwt import create_access_token, decode_access_token
 from app.security.password import hash_password, verify_password
-
-# --------------- JWT ---------------
-
-
-def create_access_token(user_id: int) -> str:
-    """Create a JWT access token.
-
-    Args:
-        user_id: Numeric user identifier.
-
-    Returns:
-        Encoded JWT string.
-    """
-    expire = datetime.now(tz=UTC) + timedelta(
-        seconds=settings.jwt_expiration_seconds,
-    )
-    payload = {"sub": str(user_id), "exp": expire}
-    return encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
-
-
-def decode_access_token(token: str) -> dict[str, Any] | None:
-    """Decode and verify a JWT access token.
-
-    Args:
-        token: JWT string to decode.
-
-    Returns:
-        Decoded payload dict, or None if invalid/expired.
-    """
-    try:
-        return decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
-    except (DecodeError, ExpiredSignatureError):
-        return None
 
 
 # --------------- DB operations ---------------

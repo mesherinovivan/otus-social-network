@@ -10,9 +10,9 @@ from litestar import post
 from litestar.status_codes import HTTP_201_CREATED, HTTP_401_UNAUTHORIZED, HTTP_409_CONFLICT
 
 from app.schemas import LoginRequest, RegisterRequest, TokenResponse, ProfileRead
+from app.security.jwt import create_access_token
 from app.services.auth import (
     authenticate_user,
-    create_access_token,
     register_user,
 )
 
