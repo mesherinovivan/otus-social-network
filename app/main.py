@@ -14,7 +14,6 @@ from litestar.di import Provide
 from litestar.openapi import OpenAPIConfig
 
 from app.database import close_db, provide_db
-from app.handlers import unique_violation_handler
 from app.routes.auth import login, register
 from app.routes.profiles import get_profile
 from app.security.rate_limit import rate_limit_middleware
@@ -36,7 +35,6 @@ app = Litestar(
     lifespan=[lifespan],
     dependencies={"db": Provide(provide_db)},
     exception_handlers={
-        UniqueViolationError: unique_violation_handler,
     },
     middleware=[rate_limit_middleware, TokenValidationMiddleware],
     cors_config=CORSConfig(allow_origins=["http://localhost:3000"]),

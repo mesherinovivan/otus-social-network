@@ -39,7 +39,13 @@ async def register(
                           birth_date=user["birth_date"], gender=user["gender"], interests=user["interests"], city=user["city"],
                           created_at=user["created_at"])
     except UniqueViolationError:
-        raise ValueError("Указанный email уже зарегистрирован")
+        # Handle the unique violation error locally
+        from litestar import Response
+        from litestar.status_codes import HTTP_409_CONFLICT
+        raise Response(
+            content={"detail": "Указанный email уже зарегистрирован"},
+            status_code=HTTP_409_CONFLICT
+        )
 
 
 @post("/login")
