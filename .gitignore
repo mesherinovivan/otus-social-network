@@ -1,0 +1,43 @@
+.idea/
+.plans/
+.pi/
+**/__pycache__/
+**/*.egg-info/
+__pycache__/
+*.egg-info/
+.buildout/
+.venv/
+bin/
+*.pyc
+*.py[co]
+*.log
+venv/
+.idea/
+*.iml
+configs/local.yaml
+.vscode/
+public_keys/
+secret_keys/
+requirements-dev.lock
+requirements.lock
+.python-version
+.DS_Store
+*.swp
+*~
+
+# Environment files
+.env
+
+# build
+*/build/
+
+# Coverage reports
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+prof/
+*.mo
+AGENTS.md
+spec/
