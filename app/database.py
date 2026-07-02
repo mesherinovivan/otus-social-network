@@ -5,6 +5,7 @@ Database connectivity and lifecycle management for asyncpg.
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 
 import asyncpg
 

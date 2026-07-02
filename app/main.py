@@ -13,7 +13,7 @@ from litestar.config.cors import CORSConfig
 from litestar.di import Provide
 from litestar.openapi import OpenAPIConfig
 
-from app.database import close_db, provide_db
+from app.database import close_db, init_db, provide_db
 from app.routes.auth import login, register
 from app.routes.profiles import get_profile
 from app.security.rate_limit import rate_limit_middleware
@@ -23,8 +23,6 @@ from app.security.token_validation import TokenValidationMiddleware
 @asynccontextmanager
 async def lifespan(_app: object) -> AsyncGenerator[None, None]:
     """Initialize and teardown the database connection pool."""
-    from app.database import init_db
-
     await init_db()
     yield
     await close_db()
