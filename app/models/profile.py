@@ -1,64 +1,60 @@
-"""SQLAlchemy model and DDL for the profile table."""
-
-from __future__ import annotations
-
 from datetime import date, datetime
+from uuid import uuid4
 
-from sqlalchemy import Date, DateTime, String, Text, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-PROFILE_TABLE_DDL = """ \
-                    CREATE TABLE IF NOT EXISTS profile
-                    (
-                        id
-                        SERIAL
-                        PRIMARY
-                        KEY,
-                        email
-                        VARCHAR
-                    (
-                        255
-                    ) UNIQUE NOT NULL,
-                        password_hash TEXT NOT NULL,
-                        first_name VARCHAR
-                    (
-                        100
-                    ) NOT NULL,
-                        last_name VARCHAR
-                    (
-                        100
-                    ) NOT NULL,
-                        birth_date DATE NOT NULL,
-                        gender VARCHAR
-                    (
-                        10
-                    ) NOT NULL,
-                        interests TEXT NOT NULL,
-                        city VARCHAR
-                    (
-                        100
-                    ) NOT NULL,
-                        created_at TIMESTAMP NOT NULL DEFAULT NOW
-                    (
-                    )
-                        ); \
-                    """
-
-
-class Base(DeclarativeBase):
-    pass
+from app.database import Base
 
 
 class Profile(Base):
-    __tablename__ = "profile"
+    __tablename__ = "profiles"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
-    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    last_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    birth_date: Mapped[date] = mapped_column(Date, nullable=False)
-    gender: Mapped[str] = mapped_column(String(10), nullable=False)
-    interests: Mapped[str] = mapped_column(Text, nullable=False)
-    city: Mapped[str] = mapped_column(String(100), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    id: Mapped[str] = mapped_column(
+        String(36),
+        primary_key=True,
+        default=lambda: str(uuid4()),
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+    first_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    last_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    birth_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+    )
+    gender: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+    )
+    interests: Mapped[list[str]] = mapped_column(
+        JSON,
+        default=list,
+    )
+    city: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,  # ty:ignore[deprecated]
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,  # ty:ignore[deprecated]
+        onupdate=datetime.utcnow,  # ty:ignore[deprecated]
+    )
+
+    user: Mapped["User"] = relationship(  # ty:ignore[unresolved-reference]
+        back_populates="profile",
+    )

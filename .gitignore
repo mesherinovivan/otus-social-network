@@ -1,43 +1,140 @@
-.idea/
-.plans/
-.pi/
-**/__pycache__/
-**/*.egg-info/
+# Byte-compiled / optimized / DLL files
 __pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+.Python
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
 *.egg-info/
-.buildout/
-.venv/
-bin/
-*.pyc
-*.py[co]
-*.log
-venv/
-.idea/
-*.iml
-configs/local.yaml
-.vscode/
-public_keys/
-secret_keys/
-requirements-dev.lock
-requirements.lock
-.python-version
-.DS_Store
-*.swp
-*~
+.installed.cfg
+*.egg
 
-# Environment files
-.env
+# PyInstaller
+#  > https://docs.pyinstaller.org/en/latest/usage.html#options-dest
+*.manifest
+*.spec
 
-# build
-*/build/
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
 
-# Coverage reports
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
 .coverage
 .coverage.*
-htmlcov/
+.cache
+nosetests.xml
 coverage.xml
 *.cover
-prof/
-*.mo
+*.log
+.mypy_cache
+.pytest_cache
+.pytest_cache/
+.hypothesis
+
+# Django stuff:
+*.log
+
+# Flask stuff:
+instance/
+.webassets-cache
+
+# Scrapy stuff:
+.scrapy
+
+# Sphinx documentation
+docs/_build/
+
+# PyBuilder
+target/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# pipenv
+Pipfile.lock
+
+# PEP 582
+__pypackages__/
+
+# Celery stuff
+celerybeat-schedule
+celerybeat.pid
+
+# SageMath parsed files
+*.sage.py
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Spyder project settings
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mkdocs documentation
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# IDE
+.vscode/
+.idea/
+.pycharm/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Local config
+config.local.json
+file::memory:
+spec.md
+spec1.md
+test.db
+.env.bak
+.plans/
 AGENTS.md
-spec/

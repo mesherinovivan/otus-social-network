@@ -1,33 +1,35 @@
 FROM python:3.12-slim AS builder
 
 WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-# Install uv
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
-# Copy dependency files
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --project pyproject.toml
+RUN pip install uv && uv sync --frozen --no-install-project
 
-# Copy application code
-COPY app/ ./app/
+COPY . .
+RUN uv sync --frozen
 
-# Runtime stage
-FROM python:3.12-slim
+FROM python:3.12-slim AS runtime
 
 WORKDIR /app
 
-# Copy virtual env from builder
-COPY --from=builder /app/.venv /app/.venv
+RUN groupadd -r appuser && useradd -r -g appuser appuser
 
-# Copy application code
-COPY --from=builder /app/app /app/app
+COPY --from=builder --chown=appuser:appuser /app/.venv /app/.venv
+COPY --from=builder --chown=appuser:appuser /app/app /app/app
+COPY --from=builder --chown=appuser:appuser /app/alembic /app/alembic
+COPY --from=builder --chown=appuser:appuser /app/pyproject.toml /app/pyproject.toml
 
-# Copy pyproject.toml for litestar autodetection
-COPY pyproject.toml ./
+USER appuser
 
 ENV PATH="/app/.venv/bin:$PATH"
 
 EXPOSE 8000
 
-CMD ["litestar", "run", "--app", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

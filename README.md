@@ -1,180 +1,81 @@
-# Social Network API
+# Социальная сеть — API
 
-Web API для социальной сети — регистрация, авторизация (JWT), просмотр анкет пользователей.
+REST API социальной сети на FastAPI + SQLAlchemy + Docker.
 
-## Стек
+## Возможности
 
-- **Framework:** [Litestar](https://litestar.dev/) (Python ASGI)
-- **Database:** PostgreSQL 16 + [asyncpg](https://github.com/MagicStack/asyncpg) (чистый SQL, без ORM)
-- **ORM (только модели):** SQLAlchemy 2.0
-- **Password:** bcrypt через passlib
-- **Auth:** JWT (PyJWT)
-- **Config:** Pydantic Settings
-- **Container:** Docker + Docker Compose
+- Регистрация пользователей с анкетами
+- JWT-аутентификация (access + refresh токены)
+- Просмотр публичных анкет пользователей
 
 ## Требования
 
-- Python ≥ 3.12
-- PostgreSQL ≥ 16
-- [uv](https://docs.astral.sh/uv/) — менеджер пакетов
+- Python 3.12+
+- Docker & Docker Compose
 
 ## Быстрый старт
 
-### 1. Docker (рекомендуется)
-
 ```bash
-docker compose up
-```
-
-API доступно на `http://localhost:8000`, Swagger UI — `http://localhost:8000/schema/swagger`.
-
-### 2. Локальный запуск
-
-```bash
-# Скопируйте файл окружения
+# 1. Копируем .env
 cp .env.example .env
-# Отредактируйте .env при необходимости
 
-# Установите зависимости
-uv sync
+# 2. Заменяем JWT_SECRET_KEY на случайную строку (минимум 32 символа)
+# 3. Запускаем
+docker compose up --build
 
-# Запустите PostgreSQL (или укажите DATABASE_URL в .env)
-
-# Запустите API
-uv run litestar run
+# Приложение доступно на http://localhost:8000
+# Документация Swagger: http://localhost:8000/docs
+# ReDoc: http://localhost:8000/redoc
 ```
 
-### Переменные окружения
+## Тесты
 
-| Переменная | Описание | По умолчанию |
-|---|---|---|
-| `DATABASE_URL` | DSN PostgreSQL | `postgresql+asyncpg://postgres:postgres@localhost:5432/social` |
-| `JWT_SECRET` | Секрет для подписи JWT | `change-me-in-production` |
-| `JWT_ALGORITHM` | Алгоритм JWT | `HS256` |
-| `JWT_EXPIRATION_SECONDS` | Срок действия токена | `3600` |
+```bash
+# Unit-тесты (с проверкой покрытия ≥80%)
+uv run pytest tests/unit/
 
-## API Endpoints
+# E2E-тесты
+uv run pytest tests/e2e/
 
-### POST `/user/register`
-
-Регистрация нового пользователя.
-
-**Request body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "secret123",
-  "first_name": "Ivan",
-  "last_name": "Petrov",
-  "birth_date": "1990-01-15",
-  "gender": "male",
-  "interests": "programming, music, books",
-  "city": "Moscow"
-}
-```
-
-**Response 201:**
-```json
-{ "id": 1, "email": "user@example.com" }
-```
-
-**Response 409** (дублирующий email):
-```json
-{ "detail": "Email already registered" }
-```
-
-### POST `/login`
-
-Авторизация и получение JWT токена.
-
-**Request body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "secret123"
-}
-```
-
-**Response 200:**
-```json
-{
-  "access_token": "eyJ...",
-  "token_type": "bearer"
-}
-```
-
-**Response 401** (неверный пароль/email):
-```json
-{ "detail": "Invalid credentials" }
-```
-
-### GET `/user/get/{profile_id}`
-
-Получение анкеты пользователя по ID.
-
-**Response 200:**
-```json
-{
-  "id": 1,
-  "email": "user@example.com",
-  "first_name": "Ivan",
-  "last_name": "Petrov",
-  "birth_date": "1990-01-15",
-  "gender": "male",
-  "interests": "programming, music, books",
-  "city": "Moscow",
-  "created_at": "2026-07-03T10:00:00"
-}
+# Все тесты с покрытием
+uv run pytest
 ```
 
 ## Структура проекта
 
 ```
-app/
-├── main.py           # Точка входа, Litestar app, lifespan
-├── config.py         # Pydantic Settings (DB, JWT)
-├── database.py       # asyncpg pool, init/close
-├── models/
-│   └── user.py       # SQLAlchemy модель + Pydantic схемы
-├── routes/
-│   ├── auth.py       # POST /user/register, POST /login
-│   └── profiles.py   # GET /user/get/{id}
-├── services/
-│   └── auth.py       # JWT, register, authenticate, get_profile
-└── security/
-    └── password.py   # bcrypt hash/verify
-tests/
-├── conftest.py
-├── unit/             # Unit-тесты (mock БД)
-│   ├── test_password.py
-│   ├── test_auth_service.py
-│   └── test_database.py
-└── e2e/              # E2E-тесты (реальная БД)
-postman/
-└── social-network.postman_collection.json
+app/               # Основной код
+├── main.py        # FastAPI app
+├── models/        # SQLAlchemy модели (User, Profile)
+├── schemas/       # Pydantic схемы (request/response)
+├── api/           # Endpoint роуты (auth, profiles)
+├── services/      # Бизнес-логика (auth, profile)
+├── repositories/  # Data access (user, profile)
+├── config.py      # Настройки
+├── database.py    # Подключение к БД
+└── dependencies.py # FastAPI зависимости (JWT)
+tests/             # Тесты
+├── unit/          # Unit-тесты
+└── e2e/           # E2E-тесты
+alembic/           # Миграции БД
 ```
 
-## Тестирование
+## API Документация
 
-```bash
-# Unit-тесты
-uv run pytest tests/unit/ -v
+- **Swagger UI:** http://localhost:8000/docs
+- **ReDoc:** http://localhost:8000/redoc
 
-# С покрытием
-uv run pytest tests/unit/ --cov=app --cov-report=term-missing
+## Postman-коллекция
 
-# Линтеры
-uv run ruff check app/ tests/
-uv run ruff format --check app/ tests/
-```
+Импортируйте `postman_collection.json` в Postman для ручного тестирования API.
 
-## Безопасность
+## Переменные окружения
 
-- **Пароли:** bcrypt-хеширование через passlib с уникальной солью
-- **JWT:** подписанные токены с истекающим сроком
-- **SQL-инъекции:** все запросы параметризованы через asyncpg (`$1`, `$2`)
-- **Важно:** измените `JWT_SECRET` в production!
-
-## Postman
-
-Импортируйте `postman/social-network.postman_collection.json` в Postman для ручного тестирования API.
+| Переменная                   | По умолчанию                              | Описание                |
+|------------------------------|-------------------------------------------|-------------------------|
+| `DATABASE_URL`               | `postgresql+...@db:5432/social`           | URL БД                  |
+| `JWT_SECRET_KEY`             | *(задается вручную)*                      | Секретный ключ JWT      |
+| `ACCESS_TOKEN_EXPIRE_MINUTES`| `30`                                      | Время жизни access-токена |
+| `REFRESH_TOKEN_EXPIRE_DAYS`  | `7`                                       | Время жизни refresh-токена |
+| `ALLOWED_ORIGINS`            | `http://localhost:3000,http://localhost:8000` | CORS origin'ы       |
+| `ENVIRONMENT`                | `development`                             | Окружение               |

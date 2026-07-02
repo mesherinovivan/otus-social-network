@@ -1,44 +1,36 @@
-"""
-Litestar application entry point for the Social Network API.
-"""
-
-from __future__ import annotations
-
-from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from asyncpg import UniqueViolationError
-from litestar import Litestar
-from litestar.config.cors import CORSConfig
-from litestar.di import Provide
-from litestar.openapi import OpenAPIConfig
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import close_db, init_db, provide_db
-from app.routes.auth import login, register
-from app.routes.profiles import get_profile
-from app.security.rate_limit import rate_limit_middleware
-from app.security.token_validation import TokenValidationMiddleware
+from app.api.v1.router import api_router
+from app.config import settings
 
 
 @asynccontextmanager
-async def lifespan(_app: object) -> AsyncGenerator[None, None]:
-    """Initialize and teardown the database connection pool."""
-    await init_db()
+async def lifespan(app: FastAPI):
+    """Lifespan events for application initialization and shutdown."""
+    # Startup
     yield
-    await close_db()
+    # Shutdown
 
 
-app = Litestar(
-    route_handlers=[register, login, get_profile],
-    lifespan=[lifespan],
-    dependencies={"db": Provide(provide_db)},
-    exception_handlers={
-    },
-    middleware=[rate_limit_middleware, TokenValidationMiddleware],
-    cors_config=CORSConfig(allow_origins=["http://localhost:3000"]),
-    openapi_config=OpenAPIConfig(
-        title="Social Network API",
-        version="0.1.0",
-        description="API социальной сети — регистрация, авторизация, просмотр анкет",
-    ),
+app = FastAPI(
+    title="Social Network API",
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    lifespan=lifespan,
 )
+
+allowed_origins = [origin.strip() for origin in settings.ALLOWED_ORIGINS.split(",")]
+
+app.add_middleware(
+    CORSMiddleware,  # ty:ignore[invalid-argument-type]
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(api_router, prefix="/api/v1")

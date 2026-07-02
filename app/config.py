@@ -1,21 +1,20 @@
-from __future__ import annotations
-
-import warnings
-
-from pydantic import ConfigDict
 from pydantic_settings import BaseSettings
 
-# Suppress PyJWT insecure key warnings (we use the default 32-char key for dev)
-warnings.filterwarnings("ignore", category=UserWarning, module="jwt")
+
+class Settings(BaseSettings):
+    DATABASE_URL: str
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    PASSWORD_BCRYPT_ROUNDS: int = 12
+    ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:8000"
+    ENVIRONMENT: str = "development"
+    POSTGRES_USER: str = "social"
+    POSTGRES_PASSWORD: str = "social_pass"
+    POSTGRES_DB: str = "social"
+
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 
-class AppSettings(BaseSettings):
-    database_url: str = "postgresql://postgres:postgres@localhost:5432/social"
-    jwt_secret: str = "social-network-jwt-secret-key-must-be-at-least-32-characters"
-    jwt_algorithm: str = "HS256"
-    jwt_expiration_seconds: int = 3600
-
-    model_config = ConfigDict(env_file=".env", env_file_encoding="utf-8")
-
-
-settings = AppSettings()
+settings = Settings()  # ty:ignore[missing-argument]

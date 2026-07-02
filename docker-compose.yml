@@ -1,47 +1,36 @@
-services:
-  api:
-    build: .
-    ports:
-      - "8000:8000"
-    environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/social
-      JWT_SECRET: social-network-jwt-secret-key-must-be-at-least-32-characters
-      JWT_ALGORITHM: HS256
-      JWT_EXPIRATION_SECONDS: "3600"
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
+version: "3.9"
 
+services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: social
+      POSTGRES_USER: ${POSTGRES_USER:-social}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-social_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-social}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pg_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-social}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  test_db:
-    image: postgres:16-alpine
+  app:
+    build: .
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: social_test
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-social}:${POSTGRES_PASSWORD:-social_pass}@db:5432/${POSTGRES_DB:-social}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
     ports:
-      - "5433:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
 
 volumes:
-  pgdata:
+  pg_data:
