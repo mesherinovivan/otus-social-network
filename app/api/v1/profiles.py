@@ -17,7 +17,7 @@ def get_profile_service(db: AsyncSession = Depends(get_async_session)) -> Profil
     )
 
 
-@router.get("/{id}", response_model=ProfileRead)
+@router.get("/get/{id}", response_model=ProfileRead)
 async def get_profile(
     id: str = Path(..., description="User ID"),
     current_user: UserRow = Depends(get_current_user),

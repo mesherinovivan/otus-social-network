@@ -5,7 +5,7 @@ from httpx import AsyncClient
 @pytest.mark.asyncio
 async def test_register_success(async_client: AsyncClient):
     response = await async_client.post(
-        "/api/v1/auth/register",
+        "/user/register",
         json={
             "email": "test@example.com",
             "password": "StrongPass123!",
@@ -31,7 +31,7 @@ async def test_register_success(async_client: AsyncClient):
 async def test_register_duplicate_email(async_client: AsyncClient):
     # Первая регистрация
     await async_client.post(
-        "/api/v1/auth/register",
+        "/user/register",
         json={
             "email": "dup@example.com",
             "password": "StrongPass123!",
@@ -40,7 +40,7 @@ async def test_register_duplicate_email(async_client: AsyncClient):
     )
     # Дубликат
     response = await async_client.post(
-        "/api/v1/auth/register",
+        "/user/register",
         json={
             "email": "dup@example.com",
             "password": "StrongPass123!",
@@ -54,7 +54,7 @@ async def test_register_duplicate_email(async_client: AsyncClient):
 async def test_login_success(async_client: AsyncClient):
     # Сначала зарегистрируем
     await async_client.post(
-        "/api/v1/auth/register",
+        "/user/register",
         json={
             "email": "login_test@example.com",
             "password": "StrongPass123!",
@@ -63,7 +63,7 @@ async def test_login_success(async_client: AsyncClient):
     )
     # Логин
     response = await async_client.post(
-        "/api/v1/auth/login",
+        "/login",
         json={
             "email": "login_test@example.com",
             "password": "StrongPass123!",
@@ -79,7 +79,7 @@ async def test_login_success(async_client: AsyncClient):
 @pytest.mark.asyncio
 async def test_login_wrong_password(async_client: AsyncClient):
     await async_client.post(
-        "/api/v1/auth/register",
+        "/user/register",
         json={
             "email": "wrong@example.com",
             "password": "StrongPass123!",
@@ -87,7 +87,7 @@ async def test_login_wrong_password(async_client: AsyncClient):
         },
     )
     response = await async_client.post(
-        "/api/v1/auth/login",
+        "/login",
         json={
             "email": "wrong@example.com",
             "password": "WrongPassword123!",
@@ -100,7 +100,7 @@ async def test_login_wrong_password(async_client: AsyncClient):
 async def test_login_invalid_body(async_client: AsyncClient):
     """Невалидный request body (422)"""
     response = await async_client.post(
-        "/api/v1/auth/login",
+        "/login",
         json={
             "email": "not-an-email",
             "password": "test",  # too short

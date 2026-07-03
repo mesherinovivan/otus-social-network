@@ -8,6 +8,7 @@ from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
 from app.services.auth_service import AuthService
 
 router = APIRouter()
+login_router = APIRouter()
 
 
 def get_auth_service(db: AsyncSession = Depends(get_async_session)) -> AuthService:
@@ -50,7 +51,7 @@ async def register(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.post("/login", response_model=TokenResponse)
+@login_router.post("", response_model=TokenResponse)
 async def login(
     data: LoginRequest,
     service: AuthService = Depends(get_auth_service),

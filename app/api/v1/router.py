@@ -4,5 +4,11 @@ from app.api.v1 import auth, profiles
 
 api_router = APIRouter()
 
-api_router.include_router(auth.router, prefix="/auth", tags=["Auth"])
-api_router.include_router(profiles.router, prefix="/profiles", tags=["Profiles"])
+# /login — логин
+api_router.include_router(auth.login_router, prefix="/login", tags=["Auth"])
+
+# /user/register — регистрация
+api_router.include_router(auth.router, prefix="/user", tags=["Users"])
+
+# /user/get/{id} — получение профиля
+api_router.include_router(profiles.router, prefix="/user", tags=["Users"])

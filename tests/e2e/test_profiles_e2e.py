@@ -6,7 +6,7 @@ from httpx import AsyncClient
 async def test_get_profile_with_jwt(async_client: AsyncClient):
     # Регистрация
     reg_resp = await async_client.post(
-        "/api/v1/auth/register",
+        "/user/register",
         json={
             "email": "profile_test@example.com",
             "password": "StrongPass123!",
@@ -25,7 +25,7 @@ async def test_get_profile_with_jwt(async_client: AsyncClient):
 
     # Логин для получения токена
     login_resp = await async_client.post(
-        "/api/v1/auth/login",
+        "/login",
         json={
             "email": "profile_test@example.com",
             "password": "StrongPass123!",
@@ -35,7 +35,7 @@ async def test_get_profile_with_jwt(async_client: AsyncClient):
 
     # Получение профиля
     response = await async_client.get(
-        f"/api/v1/profiles/{user_id}",
+        f"/user/get/{user_id}",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200
@@ -46,7 +46,7 @@ async def test_get_profile_with_jwt(async_client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_get_profile_without_jwt(async_client: AsyncClient):
-    response = await async_client.get("/api/v1/profiles/some-id")
+    response = await async_client.get("/user/get/some-id")
     assert response.status_code == 401
 
 
@@ -54,7 +54,7 @@ async def test_get_profile_without_jwt(async_client: AsyncClient):
 async def test_get_profile_not_found(async_client: AsyncClient):
     # Логин для получения токена
     await async_client.post(
-        "/api/v1/auth/register",
+        "/user/register",
         json={
             "email": "nftest@example.com",
             "password": "StrongPass123!",
@@ -62,7 +62,7 @@ async def test_get_profile_not_found(async_client: AsyncClient):
         },
     )
     login_resp = await async_client.post(
-        "/api/v1/auth/login",
+        "/login",
         json={
             "email": "nftest@example.com",
             "password": "StrongPass123!",
@@ -71,7 +71,7 @@ async def test_get_profile_not_found(async_client: AsyncClient):
     token = login_resp.json()["access_token"]
 
     response = await async_client.get(
-        "/api/v1/profiles/00000000-0000-0000-0000-000000000000",
+        "/user/get/00000000-0000-0000-0000-000000000000",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 404
@@ -80,7 +80,7 @@ async def test_get_profile_not_found(async_client: AsyncClient):
 @pytest.mark.asyncio
 async def test_get_profile_minimal_data(async_client: AsyncClient):
     reg_resp = await async_client.post(
-        "/api/v1/auth/register",
+        "/user/register",
         json={
             "email": "minimal@example.com",
             "password": "StrongPass123!",
@@ -91,7 +91,7 @@ async def test_get_profile_minimal_data(async_client: AsyncClient):
     user_id = reg_data["id"]
 
     login_resp = await async_client.post(
-        "/api/v1/auth/login",
+        "/login",
         json={
             "email": "minimal@example.com",
             "password": "StrongPass123!",
@@ -100,7 +100,7 @@ async def test_get_profile_minimal_data(async_client: AsyncClient):
     token = login_resp.json()["access_token"]
 
     response = await async_client.get(
-        f"/api/v1/profiles/{user_id}",
+        f"/user/get/{user_id}",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200
