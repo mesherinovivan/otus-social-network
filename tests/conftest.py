@@ -54,6 +54,11 @@ async def engine():
     _drop_migrations()
     await eng.dispose()
 
+    # Убираем физический файл shared cache, который создал sqlite
+    sqlite_file = Path("file::memory:")
+    if sqlite_file.exists():
+        sqlite_file.unlink()
+
 
 @pytest_asyncio.fixture(scope="session")
 def session_factory(engine):
