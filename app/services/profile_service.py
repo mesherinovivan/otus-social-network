@@ -1,4 +1,4 @@
-from app.models.row_types import ProfileRow
+from app.entries import ProfileRow
 from app.repositories.profile_repo import ProfileRepository
 
 

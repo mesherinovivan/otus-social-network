@@ -5,7 +5,7 @@ from jose import jwt
 from passlib.context import CryptContext
 
 from app.config import settings
-from app.models.row_types import ProfileRow, UserRow
+from app.entries import ProfileRow, UserRow
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -39,7 +39,7 @@ class AuthService:
             }
         )
         profile = await self.profile_repo.create(
-            user_id=user["id"],
+            user_id=user.id,
             first_name=profile_data.first_name,
             last_name=profile_data.last_name,
             birth_date=profile_data.birth_date,
@@ -51,12 +51,12 @@ class AuthService:
 
     async def login(self, email: str, password: str) -> tuple[str, str]:
         user = await self.user_repo.get_by_email(email)
-        if not user or not self.verify_password(password, user["hashed_password"]):
+        if not user or not self.verify_password(password, user.hashed_password):
             raise ValueError("Неверный email или пароль")
-        if not user["is_active"]:
+        if not user.is_active:
             raise ValueError("Пользователь заблокирован")
-        access_token = self._create_access_token(user["id"])
-        refresh_token = self._create_refresh_token(user["id"])
+        access_token = self._create_access_token(user.id)
+        refresh_token = self._create_refresh_token(user.id)
         return access_token, refresh_token
 
     def _create_access_token(self, user_id: str) -> str:

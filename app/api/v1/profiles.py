@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_async_session
 from app.dependencies import get_current_user
-from app.models.row_types import UserRow
+from app.entries import UserRow
 from app.repositories.profile_repo import ProfileRepository
 from app.schemas.profile import ProfileRead
 from app.services.profile_service import ProfileService
@@ -26,13 +26,13 @@ async def get_profile(
     try:
         profile = await service.get_profile_by_user_id(id)
         return ProfileRead(
-            id=profile["id"],
-            first_name=profile["first_name"],
-            last_name=profile["last_name"],
-            birth_date=profile["birth_date"],
-            gender=profile["gender"] or "",
-            interests=profile["interests"] or [],
-            city=profile["city"],
+            id=profile.id,
+            first_name=profile.first_name,
+            last_name=profile.last_name,
+            birth_date=profile.birth_date,
+            gender=profile.gender or "",
+            interests=profile.interests or [],
+            city=profile.city,
         )
     except ValueError:
         raise HTTPException(

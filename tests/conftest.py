@@ -1,65 +1,77 @@
-import pytest
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+import sys
+from pathlib import Path
 
-from app.database import Base, get_async_session
-from app.main import app
+import pytest_asyncio
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 DATABASE_URL = "sqlite+aiosqlite:///file::memory:?cache=shared"
 
-_test_engine = None
-_test_session_maker = None
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+_ALEMBIC_SYNC_URL = "sqlite:///file::memory:?cache=shared"
 
 
-@pytest.fixture(scope="session", autouse=True)
-async def setup_database():
-    """Создаём таблицы один раз для всех e2e тестов."""
-    global _test_engine, _test_session_maker
-    if _test_engine is not None:
-        yield
-        return
+def _ensure_sys_path() -> None:
+    """Добавляем корень проекта в sys.path, если его там нет."""
+    if str(BASE_DIR) not in sys.path:
+        sys.path.insert(0, str(BASE_DIR))
 
-    _test_engine = create_async_engine(
+
+def _run_migrations() -> None:
+    """Применяем все миграции через alembic (sync)."""
+    _ensure_sys_path()
+    from alembic.config import Config
+
+    from alembic import command
+
+    config = Config(str(BASE_DIR / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", _ALEMBIC_SYNC_URL)
+    command.upgrade(config, "head")
+
+
+def _drop_migrations() -> None:
+    """Откатываем все миграции через alembic (sync)."""
+    _ensure_sys_path()
+    from alembic.config import Config
+
+    from alembic import command
+
+    config = Config(str(BASE_DIR / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", _ALEMBIC_SYNC_URL)
+    command.downgrade(config, "base")
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def engine():
+    """Асинхронный SQLAlchemy engine для тестов."""
+    eng = create_async_engine(
         DATABASE_URL,
         echo=False,
         connect_args={"check_same_thread": False},
     )
-    _test_session_maker = async_sessionmaker(
-        _test_engine,
+    _run_migrations()
+    yield eng
+    _drop_migrations()
+    await eng.dispose()
+
+
+@pytest_asyncio.fixture(scope="session")
+def session_factory(engine):
+    """Фабрика сессий, привязанная к engine."""
+    factory = async_sessionmaker(
+        engine,
         class_=AsyncSession,
         expire_on_commit=False,
     )
-
-    async with _test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-    yield
-
-    async with _test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-    await _test_engine.dispose()
+    return factory
 
 
-@pytest.fixture(scope="session")
-def test_session():
+@pytest_asyncio.fixture(scope="session")
+def test_session(session_factory):
+    """Генератор асинхронных сессий для dependency override."""
+
     async def _get_session():
-        async with _test_session_maker() as session:
+        async with session_factory() as session:
             yield session
 
     return _get_session
-
-
-@pytest.fixture(scope="session")
-async def async_client(test_session):
-    async def override_get_async_session():
-        async for s in test_session():
-            yield s
-
-    app.dependency_overrides[get_async_session] = override_get_async_session
-
-    transport = ASGITransport(app=app)
-
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        yield client
-
-    app.dependency_overrides.clear()

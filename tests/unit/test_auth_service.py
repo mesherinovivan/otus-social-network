@@ -1,9 +1,9 @@
-from typing import Any
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.models.row_types import UserRow
+from app.entries import ProfileRow, UserRow
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -32,12 +32,14 @@ def auth_service(user_repo, profile_repo):
 
 @pytest.fixture
 def sample_user() -> UserRow:
-    return {
-        "id": "test-user-id",
-        "email": "test@example.com",
-        "hashed_password": "$2b$12$hashedpassword",
-        "is_active": True,
-    }  # type: ignore[return-value]
+    return UserRow(
+        id="test-user-id",
+        email="test@example.com",
+        hashed_password="$2b$12$hashedpassword",
+        is_active=True,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
 
 
 class TestRegister:
@@ -55,24 +57,24 @@ class TestRegister:
     @pytest.mark.asyncio
     async def test_register_success(self, auth_service):
         auth_service.user_repo.check_email_unique = AsyncMock(return_value=True)
-        user_dict: dict[str, Any] = {
-            "id": "test-user-id",
-            "email": "test@example.com",
-            "hashed_password": "$2b$12$hashedpassword",
-            "is_active": True,
-        }
-        profile_dict: dict[str, Any] = {
-            "id": "test-profile-id",
-            "user_id": "test-user-id",
-            "first_name": "Test",
-            "last_name": None,
-            "birth_date": None,
-            "gender": None,
-            "interests": [],
-            "city": None,
-        }
-        auth_service.user_repo.create = AsyncMock(return_value=user_dict)
-        auth_service.profile_repo.create = AsyncMock(return_value=profile_dict)
+        now = datetime.now(UTC)
+        user_row = UserRow(
+            id="test-user-id",
+            email="test@example.com",
+            hashed_password="$2b$12$hashedpassword",
+            is_active=True,
+            created_at=now,
+            updated_at=now,
+        )
+        profile_row = ProfileRow(
+            id="test-profile-id",
+            user_id="test-user-id",
+            first_name="Test",
+            created_at=now,
+            updated_at=now,
+        )
+        auth_service.user_repo.create = AsyncMock(return_value=user_row)
+        auth_service.profile_repo.create = AsyncMock(return_value=profile_row)
 
         user, profile = await auth_service.register(
             "test@example.com", "longpassword", ProfileCreate(first_name="Test")

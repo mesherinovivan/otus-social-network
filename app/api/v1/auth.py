@@ -24,7 +24,7 @@ async def register(
 ):
     try:
         user, profile = await service.register(data.email, data.password, data.profile)
-        bd = profile["birth_date"]
+        bd = profile.birth_date
         if isinstance(bd, str):
             bd_str: str = bd
         elif bd is not None:
@@ -32,16 +32,16 @@ async def register(
         else:
             bd_str = None
         return {
-            "id": user["id"],
-            "email": user["email"],
+            "id": user.id,
+            "email": user.email,
             "profile": {
-                "id": profile["id"],
-                "first_name": profile["first_name"],
-                "last_name": profile["last_name"],
+                "id": profile.id,
+                "first_name": profile.first_name,
+                "last_name": profile.last_name,
                 "birth_date": bd_str,
-                "gender": profile["gender"],
-                "interests": profile["interests"] or [],
-                "city": profile["city"],
+                "gender": profile.gender,
+                "interests": profile.interests or [],
+                "city": profile.city,
             },
         }
     except ValueError as e:

@@ -5,7 +5,7 @@ from uuid import uuid4
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.row_types import ProfileRow
+from app.entries import ProfileRow
 
 
 class ProfileRepository:
@@ -54,13 +54,11 @@ class ProfileRepository:
             "updated_at": now_utc,
         }
         result = await self.session.execute(stmt, params)
-        row = result.mappings().one()
-        profile_dict = dict(row)
-        if "interests" in profile_dict:
-            raw = profile_dict["interests"]
-            if isinstance(raw, str):
-                profile_dict["interests"] = json.loads(raw)
-        return profile_dict  # type: ignore[return-value]
+        await self.session.commit()
+        row_dict = dict(result.mappings().one())
+        if isinstance(row_dict.get("interests"), str):
+            row_dict["interests"] = json.loads(row_dict["interests"])
+        return ProfileRow(**row_dict)
 
     async def get_by_id(self, profile_id: str) -> ProfileRow | None:
         stmt = text(
@@ -75,12 +73,10 @@ class ProfileRepository:
         row = result.mappings().one_or_none()
         if row is None:
             return None
-        profile_dict = dict(row)
-        if "interests" in profile_dict:
-            raw = profile_dict["interests"]
-            if isinstance(raw, str):
-                profile_dict["interests"] = json.loads(raw)
-        return profile_dict  # type: ignore[return-value]
+        row_dict = dict(row)
+        if isinstance(row_dict.get("interests"), str):
+            row_dict["interests"] = json.loads(row_dict["interests"])
+        return ProfileRow(**row_dict)
 
     async def get_by_user_id(self, user_id: str) -> ProfileRow | None:
         stmt = text(
@@ -95,9 +91,7 @@ class ProfileRepository:
         row = result.mappings().one_or_none()
         if row is None:
             return None
-        profile_dict = dict(row)
-        if "interests" in profile_dict:
-            raw = profile_dict["interests"]
-            if isinstance(raw, str):
-                profile_dict["interests"] = json.loads(raw)
-        return profile_dict  # type: ignore[return-value]
+        row_dict = dict(row)
+        if isinstance(row_dict.get("interests"), str):
+            row_dict["interests"] = json.loads(row_dict["interests"])
+        return ProfileRow(**row_dict)
