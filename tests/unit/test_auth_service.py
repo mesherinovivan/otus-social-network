@@ -1,9 +1,9 @@
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.models.profile import Profile
-from app.models.user import User
+from app.models.row_types import UserRow
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -31,23 +31,13 @@ def auth_service(user_repo, profile_repo):
 
 
 @pytest.fixture
-def sample_user():
-    return User(
-        id="test-user-id",
-        email="test@example.com",
-        hashed_password="$2b$12$hashedpassword",
-        is_active=True,
-    )
-
-
-@pytest.fixture
-def sample_profile():
-    return Profile(
-        id="test-profile-id",
-        user_id="test-user-id",
-        first_name="Test",
-        last_name="User",
-    )
+def sample_user() -> UserRow:
+    return {
+        "id": "test-user-id",
+        "email": "test@example.com",
+        "hashed_password": "$2b$12$hashedpassword",
+        "is_active": True,
+    }  # type: ignore[return-value]
 
 
 class TestRegister:
@@ -65,8 +55,24 @@ class TestRegister:
     @pytest.mark.asyncio
     async def test_register_success(self, auth_service):
         auth_service.user_repo.check_email_unique = AsyncMock(return_value=True)
-        auth_service.user_repo.create = AsyncMock(side_effect=lambda user: user)
-        auth_service.profile_repo.create = AsyncMock(side_effect=lambda profile: profile)
+        user_dict: dict[str, Any] = {
+            "id": "test-user-id",
+            "email": "test@example.com",
+            "hashed_password": "$2b$12$hashedpassword",
+            "is_active": True,
+        }
+        profile_dict: dict[str, Any] = {
+            "id": "test-profile-id",
+            "user_id": "test-user-id",
+            "first_name": "Test",
+            "last_name": None,
+            "birth_date": None,
+            "gender": None,
+            "interests": [],
+            "city": None,
+        }
+        auth_service.user_repo.create = AsyncMock(return_value=user_dict)
+        auth_service.profile_repo.create = AsyncMock(return_value=profile_dict)
 
         user, profile = await auth_service.register(
             "test@example.com", "longpassword", ProfileCreate(first_name="Test")
@@ -117,8 +123,8 @@ class TestHashAndVerify:
                     profile_repo=MagicMock(),
                 )
                 # Переопределим методы на инстансе
-                service.hash_password = MagicMock(return_value="$2b$12$somerandomhash")
-                service.verify_password = MagicMock(return_value=True)
+                service.hash_password = MagicMock(return_value="$2b$12$somerandomhash")  # type: ignore[assignment]
+                service.verify_password = MagicMock(return_value=True)  # type: ignore[assignment]
 
                 hashed = service.hash_password("my_secure_password")
                 assert hashed == "$2b$12$somerandomhash"

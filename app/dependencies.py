@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import get_async_session
-from app.models.user import User
+from app.models.row_types import UserRow
 from app.repositories.user_repo import UserRepository
 
 security = HTTPBearer()
@@ -20,7 +20,7 @@ async def get_db():
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_db),
-) -> User:
+) -> UserRow:
     token = credentials.credentials
     try:
         payload = jwt.decode(
@@ -46,7 +46,7 @@ async def get_current_user(
 
     user_repo = UserRepository(db)
     user = await user_repo.get_by_id(user_id)
-    if not user or not user.is_active:
+    if not user or not user["is_active"]:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Пользователь не найден или заблокирован",

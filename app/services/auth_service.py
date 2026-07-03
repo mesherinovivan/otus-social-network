@@ -5,8 +5,7 @@ from jose import jwt
 from passlib.context import CryptContext
 
 from app.config import settings
-from app.models.profile import Profile
-from app.models.user import User
+from app.models.row_types import ProfileRow, UserRow
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -25,19 +24,22 @@ class AuthService:
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
         return pwd_context.verify(plain_password, hashed_password)
 
-    async def register(self, email: str, password: str, profile_data: ProfileCreate) -> tuple[User, Profile]:
+    async def register(self, email: str, password: str, profile_data: ProfileCreate) -> tuple[UserRow, ProfileRow]:
         if not await self.user_repo.check_email_unique(email):
             raise ValueError("Email уже занят")
-        user = User(
-            id=str(uuid4()),
-            email=email,
-            hashed_password=self.hash_password(password),
-            is_active=True,
+        now = datetime.now(UTC)
+        user = await self.user_repo.create(
+            {
+                "id": str(uuid4()),
+                "email": email,
+                "hashed_password": self.hash_password(password),
+                "is_active": True,
+                "created_at": now,
+                "updated_at": now,
+            }
         )
-        user = await self.user_repo.create(user)
-        profile = Profile(
-            id=str(uuid4()),
-            user_id=user.id,
+        profile = await self.profile_repo.create(
+            user_id=user["id"],
             first_name=profile_data.first_name,
             last_name=profile_data.last_name,
             birth_date=profile_data.birth_date,
@@ -45,17 +47,16 @@ class AuthService:
             interests=profile_data.interests or [],
             city=profile_data.city,
         )
-        profile = await self.profile_repo.create(profile)
         return user, profile
 
     async def login(self, email: str, password: str) -> tuple[str, str]:
         user = await self.user_repo.get_by_email(email)
-        if not user or not self.verify_password(password, user.hashed_password):
+        if not user or not self.verify_password(password, user["hashed_password"]):
             raise ValueError("Неверный email или пароль")
-        if not user.is_active:
+        if not user["is_active"]:
             raise ValueError("Пользователь заблокирован")
-        access_token = self._create_access_token(user.id)
-        refresh_token = self._create_refresh_token(user.id)
+        access_token = self._create_access_token(user["id"])
+        refresh_token = self._create_refresh_token(user["id"])
         return access_token, refresh_token
 
     def _create_access_token(self, user_id: str) -> str:
