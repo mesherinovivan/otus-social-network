@@ -16,20 +16,19 @@ class UserRepository:
         stmt = f"INSERT INTO users ({cols}) VALUES ({placeholders}) RETURNING {_COLUMNS}"
         result = await self.session.execute(text(stmt), user_data)
         await self.session.commit()
-        row = result.mappings().one()
-        return UserRow(**row)
+        return UserRow.from_row(result.mappings().one())
 
     async def get_by_id(self, user_id: str) -> UserRow | None:
         stmt = f"SELECT {_COLUMNS} FROM users WHERE id = :user_id"
         result = await self.session.execute(text(stmt), {"user_id": user_id})
         row = result.mappings().one_or_none()
-        return UserRow(**row) if row else None
+        return UserRow.from_row(row) if row else None
 
     async def get_by_email(self, email: str) -> UserRow | None:
         stmt = f"SELECT {_COLUMNS} FROM users WHERE email = :email"
         result = await self.session.execute(text(stmt), {"email": email})
         row = result.mappings().one_or_none()
-        return UserRow(**row) if row else None
+        return UserRow.from_row(row) if row else None
 
     async def check_email_unique(self, email: str) -> bool:
         stmt = "SELECT 1 FROM users WHERE email = :email LIMIT 1"
@@ -45,4 +44,4 @@ class UserRepository:
         result = await self.session.execute(text(stmt), params)
         await self.session.commit()
         row = result.mappings().one_or_none()
-        return UserRow(**row) if row else None
+        return UserRow.from_row(row) if row else None

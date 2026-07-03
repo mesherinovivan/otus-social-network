@@ -55,10 +55,7 @@ class ProfileRepository:
         }
         result = await self.session.execute(stmt, params)
         await self.session.commit()
-        row_dict = dict(result.mappings().one())
-        if isinstance(row_dict.get("interests"), str):
-            row_dict["interests"] = json.loads(row_dict["interests"])
-        return ProfileRow(**row_dict)
+        return ProfileRow.from_row(result.mappings().one())
 
     async def get_by_id(self, profile_id: str) -> ProfileRow | None:
         stmt = text(
@@ -71,12 +68,7 @@ class ProfileRepository:
         )
         result = await self.session.execute(stmt, {"profile_id": profile_id})
         row = result.mappings().one_or_none()
-        if row is None:
-            return None
-        row_dict = dict(row)
-        if isinstance(row_dict.get("interests"), str):
-            row_dict["interests"] = json.loads(row_dict["interests"])
-        return ProfileRow(**row_dict)
+        return ProfileRow.from_row(row) if row else None
 
     async def get_by_user_id(self, user_id: str) -> ProfileRow | None:
         stmt = text(
@@ -89,9 +81,4 @@ class ProfileRepository:
         )
         result = await self.session.execute(stmt, {"user_id": user_id})
         row = result.mappings().one_or_none()
-        if row is None:
-            return None
-        row_dict = dict(row)
-        if isinstance(row_dict.get("interests"), str):
-            row_dict["interests"] = json.loads(row_dict["interests"])
-        return ProfileRow(**row_dict)
+        return ProfileRow.from_row(row) if row else None
