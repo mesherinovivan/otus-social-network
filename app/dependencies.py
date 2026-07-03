@@ -11,15 +11,9 @@ from app.repositories.user_repo import UserRepository
 security = HTTPBearer()
 
 
-async def get_db():
-    """FastAPI dependency for async database session."""
-    async for session in get_async_session():  # ty:ignore[not-iterable]
-        yield session
-
-
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_async_session),
 ) -> UserRow:
     token = credentials.credentials
     try:

@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from sqlalchemy import text
@@ -25,7 +25,7 @@ class ProfileRepository:
         created_at: datetime | None = None,
         updated_at: datetime | None = None,
     ) -> ProfileRow:
-        now = created_at or datetime.utcnow()  # ty:ignore[deprecated]
+        now = created_at or datetime.now(UTC).replace(tzinfo=None)
         now_utc = updated_at or now
         profile_id = str(uuid4())
         stmt = text(

@@ -1,5 +1,11 @@
-from datetime import date, datetime
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from typing import TYPE_CHECKING
 from uuid import uuid4
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 from sqlalchemy import JSON, Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -47,14 +53,14 @@ class Profile(Base):
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,  # ty:ignore[deprecated]
+        default=lambda: datetime.now(UTC).replace(tzinfo=None),
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,  # ty:ignore[deprecated]
-        onupdate=datetime.utcnow,  # ty:ignore[deprecated]
+        default=lambda: datetime.now(UTC).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(UTC).replace(tzinfo=None),
     )
 
-    user: Mapped["User"] = relationship(  # ty:ignore[unresolved-reference]
+    user: Mapped[User] = relationship(
         back_populates="profile",
     )

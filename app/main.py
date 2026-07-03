@@ -26,7 +26,7 @@ app = FastAPI(
 allowed_origins = [origin.strip() for origin in settings.ALLOWED_ORIGINS.split(",")]
 
 app.add_middleware(
-    CORSMiddleware,  # ty:ignore[invalid-argument-type]
+    CORSMiddleware,  # ty: ignore[invalid-argument-type] - FastAPI middleware generic typing limitation
     allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],

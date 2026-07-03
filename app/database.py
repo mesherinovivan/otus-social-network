@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
@@ -15,6 +17,6 @@ class Base(DeclarativeBase):
     pass
 
 
-async def get_async_session() -> AsyncSession:  # ty:ignore[invalid-return-type]
+async def get_async_session() -> AsyncIterator[AsyncSession]:
     async with async_session_maker() as session:
         yield session
