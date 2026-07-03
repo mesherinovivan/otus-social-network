@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
+
+from sqlalchemy.engine.row import Row
 
 
 @dataclass
@@ -20,19 +21,19 @@ class ProfileRow:
     city: str | None = None
 
     @classmethod
-    def from_row(cls, row: Mapping) -> ProfileRow:
-        raw_interests = row.get("interests")
+    def from_row(cls, row: Row) -> ProfileRow:
+        raw_interests = row.interests
         if isinstance(raw_interests, str):
             raw_interests = json.loads(raw_interests)
         return cls(
-            id=row["id"],
-            user_id=row["user_id"],
-            created_at=row["created_at"],
-            updated_at=row["updated_at"],
-            first_name=row.get("first_name"),
-            last_name=row.get("last_name"),
-            birth_date=row.get("birth_date"),
-            gender=row.get("gender"),
+            id=row.id,
+            user_id=row.user_id,
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+            first_name=row.first_name,
+            last_name=row.last_name,
+            birth_date=row.birth_date,
+            gender=row.gender,
             interests=raw_interests or [],
-            city=row.get("city"),
+            city=row.city,
         )

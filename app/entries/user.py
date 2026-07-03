@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+
+from sqlalchemy.engine.row import Row
 
 
 @dataclass
@@ -15,5 +16,12 @@ class UserRow:
     updated_at: datetime
 
     @classmethod
-    def from_row(cls, row: Mapping) -> UserRow:
-        return cls(**row)
+    def from_row(cls, row: Row) -> UserRow:
+        return cls(
+            id=row.id,
+            email=row.email,
+            hashed_password=row.hashed_password,
+            is_active=row.is_active,
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+        )

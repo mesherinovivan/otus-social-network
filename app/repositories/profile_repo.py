@@ -55,7 +55,7 @@ class ProfileRepository:
         }
         result = await self.session.execute(stmt, params)
         await self.session.commit()
-        return ProfileRow.from_row(result.mappings().one())
+        return ProfileRow.from_row(result.one())
 
     async def get_by_id(self, profile_id: str) -> ProfileRow | None:
         stmt = text(
@@ -67,7 +67,7 @@ class ProfileRepository:
             """
         )
         result = await self.session.execute(stmt, {"profile_id": profile_id})
-        row = result.mappings().one_or_none()
+        row = result.one_or_none()
         return ProfileRow.from_row(row) if row else None
 
     async def get_by_user_id(self, user_id: str) -> ProfileRow | None:
@@ -80,5 +80,5 @@ class ProfileRepository:
             """
         )
         result = await self.session.execute(stmt, {"user_id": user_id})
-        row = result.mappings().one_or_none()
+        row = result.one_or_none()
         return ProfileRow.from_row(row) if row else None
