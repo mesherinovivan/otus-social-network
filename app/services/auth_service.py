@@ -6,6 +6,7 @@ from passlib.context import CryptContext
 
 from app.config import settings
 from app.entries import ProfileRow, UserRow
+from app.exceptions import DuplicateEmailError
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -26,7 +27,7 @@ class AuthService:
 
     async def register(self, email: str, password: str, profile_data: ProfileCreate) -> tuple[UserRow, ProfileRow]:
         if not await self.user_repo.check_email_unique(email):
-            raise ValueError("Email уже занят")
+            raise DuplicateEmailError("Email уже занят")
         now = datetime.now(UTC).replace(tzinfo=None)
         user = await self.user_repo.create(
             {

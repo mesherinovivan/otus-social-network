@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.entries import ProfileRow, UserRow
+from app.exceptions import DuplicateEmailError
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -47,7 +48,7 @@ class TestRegister:
     async def test_register_duplicate_email(self, auth_service):
         auth_service.user_repo.check_email_unique = AsyncMock(return_value=False)
 
-        with pytest.raises(ValueError, match="Email уже занят"):
+        with pytest.raises(DuplicateEmailError, match="Email уже занят"):
             await auth_service.register(
                 "test@example.com",
                 "longpassword",
