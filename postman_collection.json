@@ -22,11 +22,23 @@
               "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"TestPass123!\",\n  \"profile\": {\n    \"first_name\": \"Тест\",\n    \"last_name\": \"Пользователь\",\n    \"birth_date\": \"1995-01-01\",\n    \"gender\": \"male\",\n    \"interests\": [\"футбол\", \"музыка\"],\n    \"city\": \"Санкт-Петербург\"\n  }\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/v1/auth/register",
+              "raw": "{{base_url}}/user/register",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "register"]
+              "path": ["user", "register"]
             }
           },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('user_id', jsonData.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "response": []
         },
         {
@@ -44,17 +56,29 @@
               "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"TestPass123!\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/v1/auth/login",
+              "raw": "{{base_url}}/login",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "login"]
+              "path": ["login"]
             }
           },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('auth_token', jsonData.access_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "response": []
         }
       ]
     },
     {
-      "name": "Profiles",
+      "name": "Users",
       "item": [
         {
           "name": "Просмотр профиля",
@@ -67,9 +91,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/profiles/{{user_id}}",
+              "raw": "{{base_url}}/user/get/{{user_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "profiles", "{{user_id}}"]
+              "path": ["user", "get", "{{user_id}}"]
             }
           },
           "response": []
