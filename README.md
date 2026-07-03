@@ -41,25 +41,6 @@ uv run pytest tests/e2e/
 uv run pytest
 ```
 
-## Структура проекта
-
-```
-app/               # Основной код
-├── main.py        # FastAPI app
-├── models/        # SQLAlchemy модели (User, Profile)
-├── schemas/       # Pydantic схемы (request/response)
-├── api/           # Endpoint роуты (auth, profiles)
-├── services/      # Бизнес-логика (auth, profile)
-├── repositories/  # Data access (user, profile)
-├── config.py      # Настройки
-├── database.py    # Подключение к БД
-└── dependencies.py # FastAPI зависимости (JWT)
-tests/             # Тесты
-├── unit/          # Unit-тесты
-└── e2e/           # E2E-тесты
-alembic/           # Миграции БД
-```
-
 ## API Документация
 
 - **Swagger UI:** http://localhost:8000/docs
