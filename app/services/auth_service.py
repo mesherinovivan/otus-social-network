@@ -27,7 +27,7 @@ class AuthService:
     async def register(self, email: str, password: str, profile_data: ProfileCreate) -> tuple[UserRow, ProfileRow]:
         if not await self.user_repo.check_email_unique(email):
             raise ValueError("Email уже занят")
-        now = datetime.now(UTC)
+        now = datetime.now(UTC).replace(tzinfo=None)
         user = await self.user_repo.create(
             {
                 "id": str(uuid4()),
