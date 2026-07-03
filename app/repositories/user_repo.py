@@ -51,17 +51,3 @@ class UserRepository:
         stmt = text("SELECT 1 FROM users WHERE email = :email LIMIT 1")
         result = await self.session.execute(stmt, {"email": email})
         return result.one_or_none() is None
-
-    async def update(self, user_id: str, values: dict[str, object]) -> UserRow | None:
-        if not values:
-            return await self.get_by_id(user_id)
-        sets = ", ".join(f"{k} = :{k}" for k in values)
-        stmt = text(
-            f"UPDATE users SET {sets} WHERE id = :user_id "
-            "RETURNING id, email, hashed_password, is_active, created_at, updated_at"
-        )
-        params = {"user_id": user_id, **values}
-        result = await self.session.execute(stmt, params)
-        await self.session.commit()
-        row = result.one_or_none()
-        return UserRow.from_row(row) if row else None
