@@ -58,5 +58,4 @@ uv run pytest
 | `JWT_SECRET_KEY`             | *(задается вручную)*                      | Секретный ключ JWT      |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`| `30`                                      | Время жизни access-токена |
 | `REFRESH_TOKEN_EXPIRE_DAYS`  | `7`                                       | Время жизни refresh-токена |
-| `ALLOWED_ORIGINS`            | `http://localhost:3000,http://localhost:8000` | CORS origin'ы       |
 | `ENVIRONMENT`                | `development`                             | Окружение               |

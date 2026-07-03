@@ -8,7 +8,6 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     PASSWORD_BCRYPT_ROUNDS: int = 12
-    ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:8000"
     ENVIRONMENT: str = "development"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
