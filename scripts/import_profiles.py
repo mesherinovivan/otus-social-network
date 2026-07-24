@@ -21,7 +21,7 @@ import sys
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Date, ForeignKey, Integer, String, insert, select, text
+from sqlalchemy import Date, ForeignKey, Integer, String, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -144,7 +144,6 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
 
             try:
                 users = []
-                profiles = []
 
                 # Сначала обрабатываем новых пользователей
                 for rec in batch:
@@ -160,19 +159,15 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
                         )
                         users.append(user)
 
-                # Добавляем новых пользователей через bulk insert
+                # Добавляем новых пользователей через ORM + flush
                 user_ids = {}
                 if users:
-                    user_data = [
-                        {"email": u.email, "hashed_password": u.hashed_password, "is_active": u.is_active}
-                        for u in users
-                    ]
-                    # Используем INSERT с RETURNING для получения id
-                    result = await session.execute(insert(User).returning(User.id), user_data)
+                    session.add_all(users)
+                    await session.flush()
 
-                    # Создаем мапу email -> id
-                    for i, row in enumerate(result):
-                        user_ids[users[i].email] = row
+                    # После flush у всех пользователей есть id
+                    for user in users:
+                        user_ids[user.email] = user.id
 
                 # Создаем профили для всех записей
                 profile_data = []
@@ -212,11 +207,14 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
                         )
 
                 if profile_data:
-                    await session.execute(insert(Profile), profile_data)
+                    profiles_objs = [Profile(**pd) for pd in profile_data]
+                    session.add_all(profiles_objs)
+                    await session.flush()
+                    stats["success"] += len(profiles_objs)
 
                 print(
                     f"Батч {batch_num}: "
-                    f"вставлено {len(users) + len(profiles)} записей, "
+                    f"вставлено {len(profiles_objs)} профилей, "
                     f"всего: {stats['success']}, "
                     f"дубликаты: {stats['duplicate']}"
                 )
