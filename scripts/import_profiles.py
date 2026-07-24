@@ -140,20 +140,51 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
             try:
                 users = []
                 profiles = []
+
+                # Сначала обрабатываем новых пользователей
                 for rec in batch:
-                    # Проверить, существует ли уже пользователь с таким email
+                    stmt = select(User).where(User.email == rec["email"])
+                    existing = (await session.execute(stmt)).scalars().first()
+
+                    if not existing:
+                        # Создаем нового пользователя
+                        user = User(
+                            email=rec["email"],
+                            hashed_password=rec["hashed_password"],
+                            is_active=True,
+                        )
+                        users.append(user)
+
+                # Добавляем новых пользователей и выполняем flush чтобы получить id
+                if users:
+                    session.add_all(users)
+                    await session.flush()
+
+                    # Теперь создаем профили для новых пользователей
+                    for i, user in enumerate(users):
+                        rec = batch[i]
+                        # Сбрасываем, чтобы избежать конфликта с existing
+                        profile = Profile(
+                            user_id=user.id,
+                            first_name=rec["first_name"],
+                            last_name=rec["last_name"],
+                            birth_date=rec["birth_date"],
+                            city=rec["city"],
+                        )
+                        profiles.append(profile)
+
+                # Обрабатываем существующих пользователей
+                for rec in batch:
                     stmt = select(User).where(User.email == rec["email"])
                     existing = (await session.execute(stmt)).scalars().first()
 
                     if existing:
-                        # Профиль может быть уже привязан
                         prof_stmt = select(Profile).where(Profile.user_id == existing.id)
                         prof = (await session.execute(prof_stmt)).scalars().first()
                         if prof is None:
-                            # Создать профиль
-                            user_id = existing.id
+                            # Профиль еще не создан - создаем
                             profile = Profile(
-                                user_id=user_id,
+                                user_id=existing.id,
                                 first_name=rec["first_name"],
                                 last_name=rec["last_name"],
                                 birth_date=rec["birth_date"],
@@ -164,29 +195,12 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
                         else:
                             stats["duplicate"] += 1
                             continue
-                    else:
-                        # Создать нового пользователя и профиль
-                        user = User(
-                            email=rec["email"],
-                            hashed_password=rec["hashed_password"],
-                            is_active=True,
-                        )
-                        users.append(user)
-                        user_id = user.id
-                        profile = Profile(
-                            user_id=user_id,
-                            first_name=rec["first_name"],
-                            last_name=rec["last_name"],
-                            birth_date=rec["birth_date"],
-                            city=rec["city"],
-                        )
-                        profiles.append(profile)
 
-                if users or profiles:
-                    session.add_all(users + profiles)
+                if profiles:
+                    session.add_all(profiles)
                     await session.flush()
                     await session.commit()
-                    stats["success"] += len(users) + len(profiles)
+                    stats["success"] += len(profiles)
 
                 print(
                     f"Батч {batch_num}: "
