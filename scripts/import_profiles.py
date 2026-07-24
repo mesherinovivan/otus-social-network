@@ -21,12 +21,11 @@ import sys
 from datetime import date
 from typing import Any
 
-import httpx
 from sqlalchemy import Date, ForeignKey, Integer, String, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-CSV_URL = "https://raw.githubusercontent.com/OtusTeam/highload/master/homework/people.v2.csv"
+CSV_FILE = "people.v2.csv"
 BATCH_SIZE = 1000
 EXAMPLE_DOMAIN = "example.com"
 
@@ -65,18 +64,10 @@ def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
 
-async def fetch_csv(url: str) -> str:
-    """Загрузить CSV-файл по URL."""
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        response = await client.get(url)
-        response.raise_for_status()
-        data = response.content
-
-    # Пробуем декодировать как utf-8, если ошибка - как cp1251
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        return data.decode("cp1251")
+def load_csv_from_file(filepath: str) -> str:
+    """Загрузить CSV из локального файла."""
+    with open(filepath, encoding="utf-8") as f:
+        return f.read()
 
 
 def parse_csv(text: str) -> list[dict[str, Any]]:
@@ -214,10 +205,15 @@ async def main() -> None:
     engine = create_async_engine(database_url, echo=False)
 
     # Загрузка CSV
-    print(f"Загрузка CSV: {CSV_URL}")
+    csv_path = os.path.join(os.path.dirname(__file__), CSV_FILE)
+    print(f"Загрузка CSV: {csv_path}")
     try:
-        csv_text = await fetch_csv(CSV_URL)
+        csv_text = load_csv_from_file(csv_path)
         print(f"Загружено: {len(csv_text)} байт")
+    except FileNotFoundError:
+        print(f"ОШИБКА: Файл {csv_path} не найден.")
+        print("Скопируйте CSV-файл в директорию scripts/")
+        sys.exit(1)
     except Exception as e:
         print(f"Ошибка загрузки CSV: {e}", file=sys.stderr)
         sys.exit(1)
