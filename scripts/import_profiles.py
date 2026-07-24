@@ -21,6 +21,7 @@ import sys
 from datetime import date
 from typing import Any
 
+import httpx
 from sqlalchemy import Date, ForeignKey, Integer, String, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -66,15 +67,10 @@ def hash_password(password: str) -> str:
 
 async def fetch_csv(url: str) -> str:
     """Загрузить CSV-файл по URL."""
-    loop = asyncio.get_running_loop()
-
-    def download() -> bytes:
-        import urllib.request
-
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return response.read()
-
-    data = await loop.run_in_executor(None, download)
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.get(url)
+        response.raise_for_status()
+        data = response.content
 
     # Пробуем декодировать как utf-8, если ошибка - как cp1251
     try:
