@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_async_session
@@ -23,22 +23,5 @@ async def search_users(
     current_user: UserRow = Depends(get_current_user),
     service: ProfileService = Depends(get_profile_service),
 ):
-    try:
-        profiles = await service.search_profiles(request.first_name, request.last_name)
-        return [
-            ProfileSearchItem(
-                id=p.id,
-                first_name=p.first_name,
-                last_name=p.last_name,
-                birth_date=p.birth_date,
-                gender=p.gender,
-                interests=p.interests or [],
-                city=p.city,
-            )
-            for p in profiles
-        ]
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e),
-        )
+    profiles = await service.search_profiles(request.first_name, request.last_name)
+    return profiles

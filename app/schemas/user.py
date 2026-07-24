@@ -1,3 +1,4 @@
+from dataclasses import field
 from datetime import date, datetime
 from typing import Annotated
 
@@ -30,7 +31,7 @@ class ProfileSearchItem(BaseModel):
     last_name: str | None = None
     birth_date: date | None = None
     gender: str | None = None
-    interests: list[str]
+    interests: list[str] = field(default_factory=list)
     city: str | None = None
 
     model_config = {"from_attributes": True}
