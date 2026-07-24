@@ -13,23 +13,21 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import io
 import os
 import secrets
 import sys
+import urllib.request
 from datetime import date
 from typing import Any
 
-import httpx
-from passlib.context import CryptContext
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 CSV_URL = "https://raw.githubusercontent.com/OtusTeam/highload/master/homework/people.v2.csv"
 BATCH_SIZE = 1000
 EXAMPLE_DOMAIN = "example.com"
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def generate_password() -> str:
@@ -38,16 +36,15 @@ def generate_password() -> str:
 
 
 def hash_password(password: str) -> str:
-    """Хешировать пароль с помощью bcrypt."""
-    return pwd_context.hash(password)
+    """Хешировать пароль с помощью SHA-256."""
+    return hashlib.sha256(password.encode()).hexdigest()
 
 
 async def fetch_csv(url: str) -> str:
     """Загрузить CSV-файл по URL."""
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        response = await client.get(url)
-        response.raise_for_status()
-        return response.text
+    loop = asyncio.get_running_loop()
+    text = await loop.run_in_executor(None, lambda: urllib.request.urlopen(url, timeout=30).read().decode("utf-8"))
+    return text
 
 
 def parse_csv(text: str) -> list[dict[str, Any]]:
@@ -180,6 +177,10 @@ async def main() -> None:
     # Подключение к БД
     database_url = os.getenv("DATABASE_URL", "postgresql+asyncpg://localhost/social")
     print(f"Подключение к БД: {database_url}")
+    
+    # Предупреждение о необходимости JWT_SECRET_KEY для полноценной работы API
+    if not os.getenv("JWT_SECRET_KEY"):
+        print("ВНИМАНИЕ: JWT_SECRET_KEY не установлен. Это может повлиять на работу API.")
 
     engine = create_async_engine(database_url, echo=False)
 
