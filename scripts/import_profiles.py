@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 CSV_FILE = "people.v2.csv"
-BATCH_SIZE = 1000
+BATCH_SIZE = 100  # ТЕСТ: один батч для проверки
 EXAMPLE_DOMAIN = "example.com"
 
 
@@ -197,23 +197,22 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
                     if existing:
                         prof_stmt = select(Profile).where(Profile.user_id == existing.id)
                         prof = (await session.execute(prof_stmt)).scalars().first()
-                        if prof is None:
-                            # Профиль еще не создан - создаем
-                            profile_data.append(
-                                {
-                                    "user_id": existing.id,
-                                    "first_name": rec["first_name"],
-                                    "last_name": rec["last_name"],
-                                    "birth_date": rec["birth_date"],
-                                    "city": rec["city"],
-                                }
-                            )
-                            stats["duplicate"] += 1
-                        else:
+                        if prof is not None:
+                            # Профиль уже существует — дубликат, пропускаем
                             stats["duplicate"] += 1
                             continue
+                        # Профиль еще не создан — создаем
+                        profile_data.append(
+                            {
+                                "user_id": existing.id,
+                                "first_name": rec["first_name"],
+                                "last_name": rec["last_name"],
+                                "birth_date": rec["birth_date"],
+                                "city": rec["city"],
+                            }
+                        )
                     else:
-                        # Новый пользователь - создаем профиль
+                        # Новый пользователь — создаем профиль
                         user_id = user_ids.get(rec["email"])
                         profile_data.append(
                             {
@@ -241,6 +240,9 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
                 print(f"Ошибка в батче {batch_num}: {e}", file=sys.stderr)
                 await session.rollback()
                 stats["error"] += 1
+
+        # Фиксируем все изменения
+        await session.commit()
 
     return stats
 
