@@ -18,15 +18,7 @@ async def get_profile(
 ):
     try:
         profile = await service.get_profile_by_user_id(id)
-        return ProfileRead(
-            id=profile.id,
-            first_name=profile.first_name,
-            last_name=profile.last_name,
-            birth_date=profile.birth_date,
-            gender=profile.gender or "",
-            interests=profile.interests or [],
-            city=profile.city,
-        )
+        return profile
     except ProfileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -1,3 +1,4 @@
+from dataclasses import field
 from datetime import date
 from typing import Literal
 
@@ -30,8 +31,8 @@ class ProfileRead(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     birth_date: date | None = None
-    gender: str
-    interests: list[str]
+    gender: str | None = None
+    interests: list[str] = field(default_factory=list)
     city: str | None = None
 
     model_config = {"from_attributes": True}
