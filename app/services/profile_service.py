@@ -1,4 +1,5 @@
 from app.entries import ProfileRow
+from app.exceptions import ProfileNotFoundError
 from app.repositories.profile_repo import ProfileRepository
 
 
@@ -10,14 +11,14 @@ class ProfileService:
         """Получить профиль по profile ID."""
         profile = await self.profile_repo.get_by_id(profile_id)
         if not profile:
-            raise ValueError("Профиль не найден")
+            raise ProfileNotFoundError("Профиль не найден")
         return profile
 
     async def get_profile_by_user_id(self, user_id: str) -> ProfileRow:
         """Получить профиль по user ID."""
         profile = await self.profile_repo.get_by_user_id(user_id)
         if not profile:
-            raise ValueError("Профиль не найден")
+            raise ProfileNotFoundError("Профиль не найден")
         return profile
 
     async def search_profiles(self, first_name: str, last_name: str) -> list[ProfileRow]:

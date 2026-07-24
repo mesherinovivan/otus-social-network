@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.entries import ProfileRow
+from app.exceptions import ProfileNotFoundError
 from app.repositories.profile_repo import ProfileRepository
 from app.services.profile_service import ProfileService
 
@@ -50,7 +51,7 @@ class TestGetProfile:
     async def test_get_profile_not_found(self, profile_service):
         profile_service.profile_repo.get_by_id = AsyncMock(return_value=None)
 
-        with pytest.raises(ValueError, match="Профиль не найден"):
+        with pytest.raises(ProfileNotFoundError, match="Профиль не найден"):
             await profile_service.get_profile("nonexistent-id")
 
     @pytest.mark.asyncio

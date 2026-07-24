@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, status
 
 from app.dependencies import get_current_user, get_service
 from app.entries import UserRow
+from app.exceptions import ProfileNotFoundError
 from app.repositories.profile_repo import ProfileRepository
 from app.schemas.profile import ProfileRead
 from app.services.profile_service import ProfileService
@@ -26,7 +27,7 @@ async def get_profile(
             interests=profile.interests or [],
             city=profile.city,
         )
-    except ValueError:
+    except ProfileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Профиль не найден",

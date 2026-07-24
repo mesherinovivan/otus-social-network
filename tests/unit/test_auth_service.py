@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.entries import ProfileRow, UserRow
-from app.exceptions import DuplicateEmailError
+from app.exceptions import DuplicateEmailError, InvalidCredentialsError
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -100,14 +100,14 @@ class TestLogin:
         auth_service.user_repo.get_by_email = AsyncMock(return_value=sample_user)
         auth_service.verify_password = MagicMock(return_value=False)
 
-        with pytest.raises(ValueError, match="Неверный email или пароль"):
+        with pytest.raises(InvalidCredentialsError, match="Неверный email или пароль"):
             await auth_service.login("test@example.com", "wrong_password")
 
     @pytest.mark.asyncio
     async def test_login_user_not_found(self, auth_service):
         auth_service.user_repo.get_by_email = AsyncMock(return_value=None)
 
-        with pytest.raises(ValueError, match="Неверный email или пароль"):
+        with pytest.raises(InvalidCredentialsError, match="Неверный email или пароль"):
             await auth_service.login("unknown@example.com", "longpassword")
 
 

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.dependencies import get_service
-from app.exceptions import DuplicateEmailError
+from app.exceptions import DuplicateEmailError, InvalidCredentialsError, UserBlockedError
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
@@ -40,7 +40,7 @@ async def register(
         }
     except DuplicateEmailError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
-    except ValueError as e:
+    except InvalidCredentialsError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
@@ -52,5 +52,5 @@ async def login(
     try:
         access_token, refresh_token = await service.login(data.email, data.password)
         return TokenResponse(access_token=access_token, refresh_token=refresh_token)
-    except ValueError as e:
+    except (InvalidCredentialsError, UserBlockedError) as e:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))

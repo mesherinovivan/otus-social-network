@@ -6,7 +6,7 @@ from passlib.context import CryptContext
 
 from app.config import settings
 from app.entries import ProfileRow, UserRow
-from app.exceptions import DuplicateEmailError
+from app.exceptions import DuplicateEmailError, InvalidCredentialsError, UserBlockedError
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -53,9 +53,9 @@ class AuthService:
     async def login(self, email: str, password: str) -> tuple[str, str]:
         user = await self.user_repo.get_by_email(email)
         if not user or not self.verify_password(password, user.hashed_password):
-            raise ValueError("Неверный email или пароль")
+            raise InvalidCredentialsError("Неверный email или пароль")
         if not user.is_active:
-            raise ValueError("Пользователь заблокирован")
+            raise UserBlockedError("Пользователь заблокирован")
         access_token = self._create_access_token(user.id)
         refresh_token = self._create_refresh_token(user.id)
         return access_token, refresh_token
