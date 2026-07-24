@@ -19,3 +19,7 @@ class ProfileService:
         if not profile:
             raise ValueError("Профиль не найден")
         return profile
+
+    async def search_profiles(self, first_name: str, last_name: str) -> list[ProfileRow]:
+        """Поиск анкет по имени и фамилии (LIKE, AND)."""
+        return await self.profile_repo.search_by_name(first_name, last_name)

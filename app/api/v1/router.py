@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, profiles
+from app.api.v1 import auth, profiles, search
 
 api_router = APIRouter()
 
@@ -12,3 +12,6 @@ api_router.include_router(auth.router, prefix="/user", tags=["Users"])
 
 # /user/get/{id} — получение профиля
 api_router.include_router(profiles.router, prefix="/user", tags=["Users"])
+
+# /user/search — поиск анкет
+api_router.include_router(search.router, prefix="/user", tags=["Users"])

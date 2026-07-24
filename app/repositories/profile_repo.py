@@ -82,3 +82,23 @@ class ProfileRepository:
         result = await self.session.execute(stmt, {"user_id": user_id})
         row = result.one_or_none()
         return ProfileRow.from_row(row) if row else None
+
+    async def search_by_name(self, first_name: str, last_name: str) -> list[ProfileRow]:
+        stmt = text(
+            """
+            SELECT id, user_id, first_name, last_name, birth_date,
+                   gender, interests, city, created_at, updated_at
+            FROM profiles
+            WHERE first_name LIKE :first_name
+              AND last_name LIKE :last_name
+            """
+        )
+        result = await self.session.execute(
+            stmt,
+            {
+                "first_name": f"%{first_name}%",
+                "last_name": f"%{last_name}%",
+            },
+        )
+        rows = result.fetchall()
+        return [ProfileRow.from_row(row) for row in rows]
