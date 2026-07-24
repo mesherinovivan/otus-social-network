@@ -21,7 +21,7 @@ import sys
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Date, ForeignKey, Integer, String, select
+from sqlalchemy import Date, ForeignKey, Integer, String, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -155,25 +155,24 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
                         )
                         users.append(user)
 
-                # Добавляем новых пользователей и выполняем flush чтобы получить id
+                # Добавляем новых пользователей через bulk insert
                 if users:
-                    session.add_all(users)
+                    user_data = [
+                        {"email": u.email, "hashed_password": u.hashed_password, "is_active": u.is_active}
+                        for u in users
+                    ]
+                    await session.execute(insert(User), user_data)
                     await session.flush()
 
-                    # Теперь создаем профили для новых пользователей
-                    for i, user in enumerate(users):
-                        rec = batch[i]
-                        # Сбрасываем, чтобы избежать конфликта с existing
-                        profile = Profile(
-                            user_id=user.id,
-                            first_name=rec["first_name"],
-                            last_name=rec["last_name"],
-                            birth_date=rec["birth_date"],
-                            city=rec["city"],
-                        )
-                        profiles.append(profile)
+                    # Получаем id пользователей
+                    user_ids = {}
+                    for u in users:
+                        stmt = select(User.id).where(User.email == u.email)
+                        uid = (await session.execute(stmt)).scalar_one()
+                        user_ids[u.email] = uid
 
-                # Обрабатываем существующих пользователей
+                # Создаем профили для всех записей
+                profile_data = []
                 for rec in batch:
                     stmt = select(User).where(User.email == rec["email"])
                     existing = (await session.execute(stmt)).scalars().first()
@@ -183,24 +182,34 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
                         prof = (await session.execute(prof_stmt)).scalars().first()
                         if prof is None:
                             # Профиль еще не создан - создаем
-                            profile = Profile(
-                                user_id=existing.id,
-                                first_name=rec["first_name"],
-                                last_name=rec["last_name"],
-                                birth_date=rec["birth_date"],
-                                city=rec["city"],
+                            profile_data.append(
+                                {
+                                    "user_id": existing.id,
+                                    "first_name": rec["first_name"],
+                                    "last_name": rec["last_name"],
+                                    "birth_date": rec["birth_date"],
+                                    "city": rec["city"],
+                                }
                             )
-                            profiles.append(profile)
                             stats["duplicate"] += 1
                         else:
                             stats["duplicate"] += 1
                             continue
+                    else:
+                        # Новый пользователь - создаем профиль
+                        user_id = user_ids.get(rec["email"])
+                        profile_data.append(
+                            {
+                                "user_id": user_id,
+                                "first_name": rec["first_name"],
+                                "last_name": rec["last_name"],
+                                "birth_date": rec["birth_date"],
+                                "city": rec["city"],
+                            }
+                        )
 
-                if profiles:
-                    session.add_all(profiles)
-                    await session.flush()
-                    await session.commit()
-                    stats["success"] += len(profiles)
+                if profile_data:
+                    await session.execute(insert(Profile), profile_data)
 
                 print(
                     f"Батч {batch_num}: "
