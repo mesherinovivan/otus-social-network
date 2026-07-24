@@ -156,20 +156,18 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
                         users.append(user)
 
                 # Добавляем новых пользователей через bulk insert
+                user_ids = {}
                 if users:
                     user_data = [
                         {"email": u.email, "hashed_password": u.hashed_password, "is_active": u.is_active}
                         for u in users
                     ]
-                    await session.execute(insert(User), user_data)
-                    await session.flush()
+                    # Используем INSERT с RETURNING для получения id
+                    result = await session.execute(insert(User).returning(User.id), user_data)
 
-                    # Получаем id пользователей
-                    user_ids = {}
-                    for u in users:
-                        stmt = select(User.id).where(User.email == u.email)
-                        uid = (await session.execute(stmt)).scalar_one()
-                        user_ids[u.email] = uid
+                    # Создаем мапу email -> id
+                    for i, row in enumerate(result):
+                        user_ids[users[i].email] = row
 
                 # Создаем профили для всех записей
                 profile_data = []
