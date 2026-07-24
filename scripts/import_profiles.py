@@ -22,12 +22,37 @@ import urllib.request
 from datetime import date
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import Date, ForeignKey, Integer, String, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 CSV_URL = "https://raw.githubusercontent.com/OtusTeam/highload/master/homework/people.v2.csv"
 BATCH_SIZE = 1000
 EXAMPLE_DOMAIN = "example.com"
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
+
+
+class Profile(Base):
+    __tablename__ = "profiles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), unique=True, nullable=False)
+    first_name: Mapped[str] = mapped_column(String(100), nullable=True)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=True)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
 def generate_password() -> str:
@@ -94,9 +119,6 @@ def parse_csv(text: str) -> list[dict[str, Any]]:
 
 async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, int]:
     """Вставить записи в БД батчами по BATCH_SIZE."""
-    from app.models.profile import Profile
-    from app.models.user import User
-
     stats = {"success": 0, "duplicate": 0, "error": 0}
     total = len(records)
     print(f"Начало импорта: {total} записей, батч {BATCH_SIZE}")
@@ -175,12 +197,12 @@ async def import_profiles(records: list[dict[str, Any]], engine) -> dict[str, in
 async def main() -> None:
     """Главная функция."""
     # Подключение к БД
-    database_url = os.getenv("DATABASE_URL", "postgresql+asyncpg://localhost/social")
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        print("ОШИБКА: DATABASE_URL не установлен в окружении.")
+        print("Установите переменную окружения: export DATABASE_URL=postgresql+asyncpg://localhost/social")
+        sys.exit(1)
     print(f"Подключение к БД: {database_url}")
-    
-    # Предупреждение о необходимости JWT_SECRET_KEY для полноценной работы API
-    if not os.getenv("JWT_SECRET_KEY"):
-        print("ВНИМАНИЕ: JWT_SECRET_KEY не установлен. Это может повлиять на работу API.")
 
     engine = create_async_engine(database_url, echo=False)
 
