@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import get_async_session
+from app.dependencies import get_service
 from app.exceptions import DuplicateEmailError
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
@@ -12,17 +11,10 @@ router = APIRouter()
 login_router = APIRouter()
 
 
-def get_auth_service(db: AsyncSession = Depends(get_async_session)) -> AuthService:
-    return AuthService(
-        user_repo=UserRepository(db),
-        profile_repo=ProfileRepository(db),
-    )
-
-
 @router.post("/register", response_model=dict, status_code=status.HTTP_201_CREATED)
 async def register(
     data: RegisterRequest,
-    service: AuthService = Depends(get_auth_service),
+    service: AuthService = Depends(get_service(AuthService, user_repo=UserRepository, profile_repo=ProfileRepository)),
 ):
     try:
         user, profile = await service.register(data.email, data.password, data.profile)
@@ -55,7 +47,7 @@ async def register(
 @login_router.post("", response_model=TokenResponse)
 async def login(
     data: LoginRequest,
-    service: AuthService = Depends(get_auth_service),
+    service: AuthService = Depends(get_service(AuthService, user_repo=UserRepository, profile_repo=ProfileRepository)),
 ):
     try:
         access_token, refresh_token = await service.login(data.email, data.password)

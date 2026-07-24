@@ -1,3 +1,5 @@
+from typing import Any, TypeVar
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
@@ -9,6 +11,27 @@ from app.entries import UserRow
 from app.repositories.user_repo import UserRepository
 
 security = HTTPBearer()
+
+T = TypeVar("T")
+
+
+def get_service[T](service_class: type[T], **dependencies: Any):
+    """Factory function to create a service instance with dependencies.
+
+    Callable dependencies (classes, functions) will be called with db as argument.
+    Returns an async function that FastAPI can use as a dependency.
+    """
+
+    async def _factory(db: AsyncSession = Depends(get_async_session)) -> T:
+        resolved_deps = {}
+        for key, value in dependencies.items():
+            if callable(value):
+                resolved_deps[key] = value(db)
+            else:
+                resolved_deps[key] = value
+        return service_class(**resolved_deps)
+
+    return _factory
 
 
 async def get_current_user(
