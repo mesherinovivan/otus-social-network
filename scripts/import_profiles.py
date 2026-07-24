@@ -18,7 +18,6 @@ import io
 import os
 import secrets
 import sys
-import urllib.request
 from datetime import date
 from typing import Any
 
@@ -68,8 +67,20 @@ def hash_password(password: str) -> str:
 async def fetch_csv(url: str) -> str:
     """Загрузить CSV-файл по URL."""
     loop = asyncio.get_running_loop()
-    text = await loop.run_in_executor(None, lambda: urllib.request.urlopen(url, timeout=30).read().decode("utf-8"))
-    return text
+
+    def download() -> bytes:
+        import urllib.request
+
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return response.read()
+
+    data = await loop.run_in_executor(None, download)
+
+    # Пробуем декодировать как utf-8, если ошибка - как cp1251
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("cp1251")
 
 
 def parse_csv(text: str) -> list[dict[str, Any]]:
