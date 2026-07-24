@@ -66,8 +66,16 @@ def hash_password(password: str) -> str:
 
 def load_csv_from_file(filepath: str) -> str:
     """Загрузить CSV из локального файла."""
-    with open(filepath, encoding="utf-8") as f:
-        return f.read()
+    # Пробуем декодировать как utf-8, если ошибка - как cp1251
+    for encoding in ("utf-8", "cp1251"):
+        try:
+            with open(filepath, encoding=encoding) as f:
+                return f.read()
+        except UnicodeDecodeError:
+            continue
+
+    # Если ни одна кодировка не подошла, выбрасываем ошибку
+    raise ValueError(f"Не удалось прочитать файл {filepath}: неизвестная кодировка")
 
 
 def parse_csv(text: str) -> list[dict[str, Any]]:
