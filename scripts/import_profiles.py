@@ -70,18 +70,14 @@ def load_csv_from_file(filepath: str) -> str:
     with open(filepath, "rb") as f:
         data = f.read()
 
-    # Пробуем декодировать разными кодировками
-    for encoding in ("utf-8", "cp1251", "utf-16-le", "utf-16", "latin-1"):
-        try:
-            text = data.decode(encoding)
-            # Проверяем, что текст содержит кириллицу (не мусор)
-            if any(ord(c) >= 0x0400 and ord(c) <= 0x04FF for c in text[:1000]):
-                return text
-        except (UnicodeDecodeError, ValueError):
-            continue
-
-    # Если ни одна кодировка не подошла, выбрасываем ошибку
-    raise ValueError(f"Не удалось прочитать файл {filepath}: неизвестная кодировка или поврежденный файл")
+    # Пытаемся декодировать как UTF-8 с потерями (replace невалидных байтов)
+    try:
+        text = data.decode("utf-8")
+        return text
+    except UnicodeDecodeError:
+        print("Внимание: обнаружены невалидные UTF-8 байты, используется декодирование с потерями")
+        text = data.decode("utf-8", errors="replace")
+        return text
 
 
 def parse_csv(text: str) -> list[dict[str, Any]]:
