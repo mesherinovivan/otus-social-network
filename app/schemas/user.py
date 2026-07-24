@@ -1,6 +1,8 @@
 from datetime import date, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, field_validator
+from fastapi import Query
+from pydantic import BaseModel, EmailStr
 
 
 class UserCreate(BaseModel):
@@ -18,22 +20,8 @@ class UserRead(BaseModel):
 
 
 class SearchRequest(BaseModel):
-    first_name: str
-    last_name: str
-
-    @field_validator("first_name")
-    @classmethod
-    def validate_first_name(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("first_name must not be empty or whitespace")
-        return v.strip()
-
-    @field_validator("last_name")
-    @classmethod
-    def validate_last_name(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("last_name must not be empty or whitespace")
-        return v.strip()
+    first_name: Annotated[str, Query(..., min_length=1, description="Часть имени для поиска")]
+    last_name: Annotated[str, Query(..., min_length=1, description="Часть фамилии для поиска")]
 
 
 class ProfileSearchItem(BaseModel):

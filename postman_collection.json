@@ -97,6 +97,36 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Поиск анкет",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user/search?first_name={{first_name}}&last_name={{last_name}}",
+              "host": ["{{base_url}}"],
+              "path": ["user", "search"],
+              "query": [
+                {
+                  "key": "first_name",
+                  "value": "{{first_name}}",
+                  "description": "Часть имени для поиска"
+                },
+                {
+                  "key": "last_name",
+                  "value": "{{last_name}}",
+                  "description": "Часть фамилии для поиска"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     }
@@ -113,6 +143,14 @@
     {
       "key": "user_id",
       "value": ""
+    },
+    {
+      "key": "first_name",
+      "value": "Конст"
+    },
+    {
+      "key": "last_name",
+      "value": "Оси"
     }
   ]
 }
