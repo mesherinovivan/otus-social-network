@@ -3,10 +3,12 @@
 
 Формат CSV (без заголовка, разделитель - запятая):
   Фамилия Имя, дата_рождения (YYYY-MM-DD), город
+https://raw.githubusercontent.com/OtusTeam/highload/master/homework/people.v2.csv
 
 Для каждой записи создается:
   - пользователь с email вида person_{N}@example.com
   - профиль с данными из CSV
+
 """
 
 from __future__ import annotations
