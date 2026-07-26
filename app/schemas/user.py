@@ -1,9 +1,7 @@
 from dataclasses import field
 from datetime import date, datetime
-from typing import Annotated
 
-from fastapi import Query
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class UserCreate(BaseModel):
@@ -21,8 +19,8 @@ class UserRead(BaseModel):
 
 
 class SearchRequest(BaseModel):
-    first_name: Annotated[str, Query(..., min_length=1, description="Часть имени для поиска")]
-    last_name: Annotated[str, Query(..., min_length=1, description="Часть фамилии для поиска")]
+    first_name: str = Field(..., min_length=1, description="Часть имени для поиска")
+    last_name: str = Field(..., min_length=1, description="Часть фамилии для поиска")
 
 
 class ProfileSearchItem(BaseModel):

@@ -96,8 +96,8 @@ class ProfileRepository:
         result = await self.session.execute(
             stmt,
             {
-                "first_name": f"%{first_name}%",
-                "last_name": f"%{last_name}%",
+                "first_name": f"{first_name}%",
+                "last_name": f"{last_name}%",
             },
         )
         rows = result.fetchall()

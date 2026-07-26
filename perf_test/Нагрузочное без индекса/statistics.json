@@ -1,0 +1,34 @@
+{
+  "/user/search/" : {
+    "transaction" : "/user/search/",
+    "sampleCount" : 2487,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 1864.4169682348204,
+    "medianResTime" : 2203.0,
+    "minResTime" : 58.0,
+    "maxResTime" : 7073.0,
+    "pct1ResTime" : 2727.0,
+    "pct2ResTime" : 2840.0,
+    "pct3ResTime" : 4568.639999999992,
+    "throughput" : 39.806011716124075,
+    "receivedKBytesPerSec" : 48.04710007922789,
+    "sentKBytesPerSec" : 24.334534506146163
+  },
+  "Total" : {
+    "transaction" : "Total",
+    "sampleCount" : 2487,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 1864.4169682348204,
+    "medianResTime" : 2203.0,
+    "minResTime" : 58.0,
+    "maxResTime" : 7073.0,
+    "pct1ResTime" : 2727.0,
+    "pct2ResTime" : 2840.0,
+    "pct3ResTime" : 4568.639999999992,
+    "throughput" : 39.806011716124075,
+    "receivedKBytesPerSec" : 48.04710007922789,
+    "sentKBytesPerSec" : 24.334534506146163
+  }
+}
