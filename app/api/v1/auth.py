@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.database import get_read_session
 from app.dependencies import get_service
 from app.exceptions import DuplicateEmailError, InvalidCredentialsError, UserBlockedError
 from app.repositories.profile_repo import ProfileRepository
@@ -47,7 +48,14 @@ async def register(
 @login_router.post("", response_model=TokenResponse)
 async def login(
     data: LoginRequest,
-    service: AuthService = Depends(get_service(AuthService, user_repo=UserRepository, profile_repo=ProfileRepository)),
+    service: AuthService = Depends(
+        get_service(
+            AuthService,
+            session_dependency=get_read_session,
+            user_repo=UserRepository,
+            profile_repo=ProfileRepository,
+        )
+    ),
 ):
     try:
         access_token, refresh_token = await service.login(data.email, data.password)

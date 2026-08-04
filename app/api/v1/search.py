@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
+from app.database import get_read_session
 from app.dependencies import get_current_user, get_service
 from app.entries import UserRow
 from app.repositories.profile_repo import ProfileRepository
@@ -15,7 +16,9 @@ router = APIRouter()
 async def search_users(
     request: Annotated[SearchRequest, Query()],
     current_user: UserRow = Depends(get_current_user),
-    service: ProfileService = Depends(get_service(ProfileService, profile_repo=ProfileRepository)),
+    service: ProfileService = Depends(
+        get_service(ProfileService, session_dependency=get_read_session, profile_repo=ProfileRepository)
+    ),
 ):
     profiles = await service.search_profiles(request.first_name, request.last_name)
     return profiles
