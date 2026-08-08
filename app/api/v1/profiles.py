@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 
+from app.database import get_read_session
 from app.dependencies import get_current_user, get_service
 from app.entries import UserRow
 from app.exceptions import ProfileNotFoundError
@@ -14,7 +15,9 @@ router = APIRouter()
 async def get_profile(
     id: str = Path(..., description="User ID"),
     current_user: UserRow = Depends(get_current_user),
-    service: ProfileService = Depends(get_service(ProfileService, profile_repo=ProfileRepository)),
+    service: ProfileService = Depends(
+        get_service(ProfileService, session_dependency=get_read_session, profile_repo=ProfileRepository)
+    ),
 ):
     try:
         profile = await service.get_profile_by_user_id(id)

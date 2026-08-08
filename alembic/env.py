@@ -30,7 +30,7 @@ target_metadata = Base.metadata
 
 def _get_db_url() -> str:
     """Read DATABASE_URL from env, substituting alembic.ini placeholders."""
-    url = config.get_main_option("sqlalchemy.url")
+    url = config.get_main_option("sqlalchemy.url") or ""
     return url.replace("${DATABASE_URL}", os.environ.get("DATABASE_URL", ""))
 
 

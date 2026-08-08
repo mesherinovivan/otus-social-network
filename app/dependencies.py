@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any, TypeVar
 
 from fastapi import Depends, HTTPException, status
@@ -6,23 +7,29 @@ from jose import JWTError, jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.database import get_async_session
+from app.database import get_read_session, get_write_session
 from app.entries import UserRow
 from app.repositories.user_repo import UserRepository
 
 security = HTTPBearer()
 
 T = TypeVar("T")
+SessionDependency = Callable[[], AsyncIterator[AsyncSession]]
 
 
-def get_service[T](service_class: type[T], **dependencies: Any):
+def get_service[T](
+    service_class: type[T],
+    *,
+    session_dependency: SessionDependency = get_write_session,
+    **dependencies: Any,
+) -> Callable[..., Awaitable[T]]:
     """Factory function to create a service instance with dependencies.
 
     Callable dependencies (classes, functions) will be called with db as argument.
     Returns an async function that FastAPI can use as a dependency.
     """
 
-    async def _factory(db: AsyncSession = Depends(get_async_session)) -> T:
+    async def _factory(db: AsyncSession = Depends(session_dependency)) -> T:
         resolved_deps = {}
         for key, value in dependencies.items():
             if callable(value):
@@ -36,7 +43,7 @@ def get_service[T](service_class: type[T], **dependencies: Any):
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: AsyncSession = Depends(get_async_session),
+    db: AsyncSession = Depends(get_read_session),
 ) -> UserRow:
     token = credentials.credentials
     try:

@@ -256,7 +256,7 @@ async def main() -> None:
     if not database_url:
         print("ОШИБКА: DATABASE_URL не установлен в окружении.")
         print("Установите переменную окружения: export DATABASE_URL=postgresql+asyncpg://localhost/social")
-        sys.exit(1)
+        raise SystemExit(1)
     print(f"Подключение к БД: {database_url}")
 
     engine = create_async_engine(database_url, echo=False)
