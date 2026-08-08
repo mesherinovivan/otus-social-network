@@ -2,7 +2,6 @@ from collections.abc import AsyncGenerator
 from itertools import cycle
 from typing import cast
 
-from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Session
@@ -27,7 +26,7 @@ def create_database_engine(database_url: str) -> AsyncEngine:
 engine = create_database_engine(settings.DATABASE_URL)
 
 replica_engines: tuple[AsyncEngine, ...] = tuple(
-    create_database_engine(database_url) for database_url in settings.database_replica_urls
+    create_async_engine(database_url) for database_url in settings.database_replica_urls
 )
 _read_engines = replica_engines or (engine,)
 _read_bind_cycle = cycle(replica_engine.sync_engine for replica_engine in _read_engines)
@@ -71,7 +70,7 @@ async def get_write_session() -> AsyncGenerator[AsyncSession]:
 
 async def get_read_session() -> AsyncGenerator[AsyncSession]:
     async with async_session_maker(info={"read_only": True}) as session:
-        await session.execute(text("SET TRANSACTION READ ONLY"))
+        # await session.execute(text("SET TRANSACTION READ ONLY"))
         yield session
 
 

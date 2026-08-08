@@ -17,6 +17,7 @@ dependencies = [
     "psycopg2-binary>=2.9.12",
     "aiosqlite>=0.22.1",
     "bcrypt<4.0.0",
+    "python-json-logger>=4.1.0",
 ]
 
 [project.optional-dependencies]
@@ -41,6 +42,7 @@ ignore = ["E501"]
 "app/api/**/*.py" = ["B008", "B904"]
 "app/models/**/*.py" = ["F821"]
 "app/dependencies.py" = ["B008", "B904"]
+"app/logger.py" = ["RUF002", "RUF003"]
 "alembic/**/*.py" = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "F821"]
 "scripts/**/*.py" = ["RUF001", "RUF002", "RUF003"]
 
