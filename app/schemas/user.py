@@ -25,6 +25,9 @@ class SearchRequest(BaseModel):
 
 class ProfileSearchItem(BaseModel):
     id: str
+    user_id: str
+    first_name: str
+    last_name: str
     first_name: str | None = None
     last_name: str | None = None
     birth_date: date | None = None
