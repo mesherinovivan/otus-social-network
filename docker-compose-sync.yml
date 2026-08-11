@@ -1,0 +1,127 @@
+services:
+  db:
+    image: postgres:16-alpine
+    command:
+      - "-c"
+      - "config_file=/etc/postgresql/postgresql.conf"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./docker/postgres/primary/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./docker/postgres/primary/init-replication.sh:/docker-entrypoint-initdb.d/10-init-replication.sh:ro
+      - ./docker/postgres/primary/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-social}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-social_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-social}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-replicator_pass}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-social}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db-replication-init:
+    image: postgres:16-alpine
+    entrypoint: ["/usr/local/bin/init-replication.sh"]
+    environment:
+      PGHOST: db
+      PGPASSWORD: ${POSTGRES_PASSWORD:-social_pass}
+      POSTGRES_USER: ${POSTGRES_USER:-social}
+      POSTGRES_DB: ${POSTGRES_DB:-social}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-replicator_pass}
+    volumes:
+      - ./docker/postgres/primary/init-replication.sh:/usr/local/bin/init-replication.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db-replica-1:
+    image: postgres:16-alpine
+    entrypoint: ["/usr/local/bin/replica-entrypoint.sh"]
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      PRIMARY_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-social}
+      POSTGRES_DB: ${POSTGRES_DB:-social}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-replicator_pass}
+      REPLICATION_SLOT: replica_1_slot
+    volumes:
+      - pg_replica_1_data:/var/lib/postgresql/data
+      - ./docker/postgres/replica/entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
+    depends_on:
+      db-replication-init:
+        condition: service_completed_successfully
+#    healthcheck:
+#      test:
+#        [
+#          "CMD-SHELL",
+#          "pg_isready -U ${POSTGRES_USER:-social} -d ${POSTGRES_DB:-social} && test \"$$(psql -U ${POSTGRES_USER:-social} -d ${POSTGRES_DB:-social} -tAc 'SELECT pg_is_in_recovery()')\" = t",
+#        ]
+#      interval: 5s
+#      timeout: 5s
+#      retries: 10
+
+  db-replica-2:
+    image: postgres:16-alpine
+    entrypoint: ["/usr/local/bin/replica-entrypoint.sh"]
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      PRIMARY_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-social}
+      POSTGRES_DB: ${POSTGRES_DB:-social}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-replicator_pass}
+      REPLICATION_SLOT: replica_2_slot
+    volumes:
+      - pg_replica_2_data:/var/lib/postgresql/data
+      - ./docker/postgres/replica/entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
+    depends_on:
+      db-replication-init:
+        condition: service_completed_successfully
+#    healthcheck:
+#      test:
+#        [
+#          "CMD-SHELL",
+#          "pg_isready -U ${POSTGRES_USER:-social} -d ${POSTGRES_DB:-social} && test \"$$(psql -U ${POSTGRES_USER:-social} -d ${POSTGRES_DB:-social} -tAc 'SELECT pg_is_in_recovery()')\" = t",
+#        ]
+#      interval: 5s
+#      timeout: 5s
+#      retries: 10
+
+  db-replica-3:
+    image: postgres:16-alpine
+    entrypoint: ["/usr/local/bin/replica-entrypoint.sh"]
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      PRIMARY_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-social}
+      POSTGRES_DB: ${POSTGRES_DB:-social}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-replicator_pass}
+      REPLICATION_SLOT: replica_3_slot
+    volumes:
+      - pg_replica_3_data:/var/lib/postgresql/data
+      - ./docker/postgres/replica/entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
+    depends_on:
+      db-replication-init:
+        condition: service_completed_successfully
+#    healthcheck:
+#      test:
+#        [
+#          "CMD-SHELL",
+#          "pg_isready -U ${POSTGRES_USER:-social} -d ${POSTGRES_DB:-social} && test \"$$(psql -U ${POSTGRES_USER:-social} -d ${POSTGRES_DB:-social} -tAc 'SELECT pg_is_in_recovery()')\" = t",
+#        ]
+#      interval: 5s
+#      timeout: 5s
+#      retries: 10
+
+volumes:
+  pg_data:
+  pg_replica_1_data:
+  pg_replica_2_data:
+  pg_replica_3_data:

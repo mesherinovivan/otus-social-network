@@ -33,4 +33,9 @@ SELECT pg_create_physical_replication_slot('replica_2_slot')
 WHERE NOT EXISTS (
     SELECT FROM pg_replication_slots WHERE slot_name = 'replica_2_slot'
 );
+
+SELECT pg_create_physical_replication_slot('replica_3_slot')
+WHERE NOT EXISTS (
+    SELECT FROM pg_replication_slots WHERE slot_name = 'replica_3_slot'
+);
 SQL

@@ -19,14 +19,14 @@ def create_database_engine(database_url: str) -> AsyncEngine:
         max_overflow=settings.DATABASE_MAX_OVERFLOW,
         pool_timeout=settings.DATABASE_POOL_TIMEOUT_SECONDS,
         pool_recycle=settings.DATABASE_POOL_RECYCLE_SECONDS,
-        pool_use_lifo=settings.DATABASE_POOL_USE_LIFO,
+        pool_use_lifo=settings.DATABASE_POOL_USE_LIFO
     )
 
 
 engine = create_database_engine(settings.DATABASE_URL)
 
 replica_engines: tuple[AsyncEngine, ...] = tuple(
-    create_async_engine(database_url) for database_url in settings.database_replica_urls
+    create_database_engine(database_url) for database_url in settings.database_replica_urls
 )
 _read_engines = replica_engines or (engine,)
 _read_bind_cycle = cycle(replica_engine.sync_engine for replica_engine in _read_engines)
