@@ -19,7 +19,7 @@ def create_database_engine(database_url: str) -> AsyncEngine:
         max_overflow=settings.DATABASE_MAX_OVERFLOW,
         pool_timeout=settings.DATABASE_POOL_TIMEOUT_SECONDS,
         pool_recycle=settings.DATABASE_POOL_RECYCLE_SECONDS,
-        pool_use_lifo=settings.DATABASE_POOL_USE_LIFO
+        pool_use_lifo=settings.DATABASE_POOL_USE_LIFO,
     )
 
 

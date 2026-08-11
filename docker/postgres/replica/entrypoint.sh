@@ -5,6 +5,7 @@ set -eu
 : "${POSTGRES_REPLICATION_USER:?POSTGRES_REPLICATION_USER is required}"
 : "${POSTGRES_REPLICATION_PASSWORD:?POSTGRES_REPLICATION_PASSWORD is required}"
 : "${REPLICATION_SLOT:?REPLICATION_SLOT is required}"
+: "${STANDBY_NAME:?STANDBY_NAME is required}"
 
 if [ "$(id -u)" = "0" ]; then
     mkdir -p "${PGDATA}"
@@ -30,11 +31,11 @@ if [ ! -s "${PGDATA}/PG_VERSION" ]; then
 
     pg_basebackup \
         --pgdata="${PGDATA}" \
-        --dbname="host=${PRIMARY_HOST} port=5432 user=${POSTGRES_REPLICATION_USER} passfile=${PGPASSFILE}" \
+        --dbname="host=${PRIMARY_HOST} port=5432 user=${POSTGRES_REPLICATION_USER} passfile=${PGPASSFILE} application_name=${STANDBY_NAME}" \
         --wal-method=stream \
         --write-recovery-conf \
         --slot="${REPLICATION_SLOT}" \
         --progress
 fi
 
-exec postgres "$@"
+exec postgres -c "cluster_name=${STANDBY_NAME}" "$@"

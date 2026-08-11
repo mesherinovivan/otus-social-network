@@ -42,6 +42,78 @@ primary volume.
     docker compose exec db-replica-2 psql -U social -d social -c \
       "SELECT pg_is_in_recovery();"
 
+### Ручной failover primary
+
+После подтверждённой остановки `db` можно выбрать самую свежую доступную
+реплику, промоутить её и переключить на неё остальные реплики:
+
+```bash
+docker compose -f docker-compose-sync.yml stop db
+./scripts/postgres_failover.sh
+```
+
+Скрипт сравнивает `pg_last_wal_replay_lsn()` всех работающих standby, создаёт
+нужные physical replication slots на новом primary и ждёт состояния `streaming`
+у оставшихся реплик. Если `db` всё ещё запущен, переключение прерывается для
+защиты от split-brain. Новый primary выводится в последней строке; клиентам
+нужно использовать его имя (`db-replica-N`) вместо `db`.
+
+Старый primary нельзя просто запускать снова: перед возвратом в кластер его
+нужно синхронизировать с новым primary через `pg_rewind` либо пересоздать из
+нового base backup.
+
+Для другой топологии список реплик и compose-файл задаются переменными:
+
+```bash
+COMPOSE_FILE=compose.yml \
+REPLICA_SERVICES="pg-standby-1 pg-standby-2" \
+./scripts/postgres_failover.sh
+```
+
+### Проверка потерь транзакций при failover
+
+Нагрузчик выполняет регистрации в заданном количестве потоков, раз в секунду
+выводит общий и успешный RPS и сохраняет каждый подтверждённый API `user_id` в
+JSONL-журнал. По умолчанию он работает до `Ctrl+C`:
+
+```bash
+uv run python scripts/registration_load.py load \
+  --workers 16 \
+  --report /tmp/failover-registration.jsonl \
+  --overwrite
+```
+
+В другом терминале остановить primary. Для имитации аварии можно использовать
+`SIGKILL`; для штатной остановки — `docker compose stop db`:
+
+```bash
+docker compose -f docker-compose-sync.yml kill --signal SIGKILL db
+```
+
+После остановки primary завершить нагрузчик через `Ctrl+C`, выполнить failover и
+запомнить выведенное имя нового primary:
+
+```bash
+./scripts/postgres_failover.sh
+```
+
+Проверить на новом primary наличие всех регистраций, для которых API успел
+вернуть `201 Created` (пример для `db-replica-1`):
+
+```bash
+uv run python scripts/registration_load.py verify \
+  --report /tmp/failover-registration.jsonl \
+  --primary-service db-replica-1
+```
+
+Результат содержит `confirmed_by_api`, `found_on_new_primary` и
+`lost_transactions`. Нулевое значение `lost_transactions` означает, что все
+подтверждённые транзакции и связанные анкеты сохранились. ID отсутствующих
+записей сохраняются рядом с журналом в файле `*.missing.txt`.
+
+Для автоматического завершения нагрузки вместо `Ctrl+C` можно передать
+`--duration 60`. Полная статистика также сохраняется в `*.summary.json`.
+
 Приложение маршрутизирует транзакции следующим образом:
 
 | Операция | База данных |
