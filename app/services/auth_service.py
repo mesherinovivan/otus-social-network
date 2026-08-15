@@ -5,8 +5,9 @@ from jose import jwt
 from passlib.context import CryptContext
 
 from app.config import settings
-from app.entries import ProfileRow, UserRow
 from app.exceptions import DuplicateEmailError, InvalidCredentialsError, UserBlockedError
+from app.models.domain import Profile as DomainProfile
+from app.models.domain import User as DomainUser
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.profile import ProfileCreate
@@ -22,10 +23,9 @@ class AuthService:
     def hash_password(self, password: str) -> str:
         return pwd_context.hash(password)
 
-    def verify_password(self, plain_password: str, hashed_password: str) -> bool:
-        return pwd_context.verify(plain_password, hashed_password)
-
-    async def register(self, email: str, password: str, profile_data: ProfileCreate) -> tuple[UserRow, ProfileRow]:
+    async def register(
+        self, email: str, password: str, profile_data: ProfileCreate
+    ) -> tuple[DomainUser, DomainProfile]:
         if not await self.user_repo.check_email_unique(email):
             raise DuplicateEmailError("Email уже занят")
         now = datetime.now(UTC).replace(tzinfo=None)
@@ -52,7 +52,10 @@ class AuthService:
 
     async def login(self, email: str, password: str) -> tuple[str, str]:
         user = await self.user_repo.get_by_email(email)
-        if not user or not self.verify_password(password, user.hashed_password):
+        if not user:
+            raise InvalidCredentialsError("Неверный email или пароль")
+        # Use repository method to verify password without exposing hashed_password
+        if not await self.user_repo.verify_password(user.id, password):
             raise InvalidCredentialsError("Неверный email или пароль")
         if not user.is_active:
             raise UserBlockedError("Пользователь заблокирован")

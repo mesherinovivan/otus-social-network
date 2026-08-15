@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import get_read_session, get_write_session
-from app.entries import UserRow
+from app.models.domain import User as DomainUser
 from app.repositories.user_repo import UserRepository
 
 security = HTTPBearer()
@@ -44,7 +44,7 @@ def get_service[T](
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_read_session),
-) -> UserRow:
+) -> DomainUser:
     token = credentials.credentials
     try:
         payload = jwt.decode(

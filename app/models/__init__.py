@@ -1,2 +1,4 @@
-from app.models.profile import Profile  # noqa: F401
-from app.models.user import User  # noqa: F401
+from app.models.profile import Profile
+from app.models.user import User
+
+__all__ = ["Profile", "User"]

@@ -11,14 +11,14 @@ from __future__ import annotations
 import logging
 import sys
 
-from pythonjsonlogger import jsonlogger
+from pythonjsonlogger import json
 
 from app.config import settings
 
 # Определяем уровень логирования в зависимости от окружения
 _level: int = logging.DEBUG if settings.ENVIRONMENT == "development" else logging.INFO
 
-_formatter = jsonlogger.JsonFormatter()
+_formatter = json.JsonFormatter()
 _handler = logging.StreamHandler(sys.stdout)
 _handler.setFormatter(_formatter)
 

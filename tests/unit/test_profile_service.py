@@ -3,8 +3,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.entries import ProfileRow
 from app.exceptions import ProfileNotFoundError
+from app.models.profile import Profile
 from app.repositories.profile_repo import ProfileRepository
 from app.services.profile_service import ProfileService
 
@@ -25,9 +25,9 @@ def profile_service(profile_repo):
 
 
 @pytest.fixture
-def sample_profile() -> ProfileRow:
+def sample_profile() -> Profile:
     now = datetime.now(UTC)
-    return ProfileRow(
+    return Profile(
         id="test-profile-id",
         user_id="test-user-id",
         first_name="Test",
@@ -57,7 +57,7 @@ class TestGetProfile:
     @pytest.mark.asyncio
     async def test_get_profile_empty_fields(self, profile_service):
         now = datetime.now(UTC)
-        empty_profile = ProfileRow(
+        empty_profile = Profile(
             id="empty-profile-id",
             user_id="user-1",
             created_at=now,

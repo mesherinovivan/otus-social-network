@@ -1,11 +1,11 @@
-import json
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
-from sqlalchemy import text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.entries import ProfileRow
+from app.models import Profile as ORMProfile
+from app.models.domain import Profile as DomainProfile
 
 
 class ProfileRepository:
@@ -24,81 +24,57 @@ class ProfileRepository:
         city: str | None = None,
         created_at: datetime | None = None,
         updated_at: datetime | None = None,
-    ) -> ProfileRow:
+    ) -> DomainProfile:
         now = created_at or datetime.now(UTC).replace(tzinfo=None)
         now_utc = updated_at or now
         profile_id = str(uuid4())
-        stmt = text(
-            """
-            INSERT INTO profiles (
-                id, user_id, first_name, last_name, birth_date,
-                gender, interests, city, created_at, updated_at
-            ) VALUES (
-                :id, :user_id, :first_name, :last_name, :birth_date,
-                :gender, :interests, :city, :created_at, :updated_at
-            )
-            RETURNING id, user_id, first_name, last_name, birth_date,
-                      gender, interests, city, created_at, updated_at
-            """
+        orm_profile = ORMProfile(
+            id=profile_id,
+            user_id=user_id,
+            first_name=first_name,
+            last_name=last_name,
+            birth_date=birth_date,
+            gender=gender,
+            interests=interests or [],
+            city=city,
+            created_at=now,
+            updated_at=now_utc,
         )
-        params = {
-            "id": profile_id,
-            "user_id": user_id,
-            "first_name": first_name,
-            "last_name": last_name,
-            "birth_date": birth_date,
-            "gender": gender,
-            "interests": json.dumps(interests or []),
-            "city": city,
-            "created_at": now,
-            "updated_at": now_utc,
-        }
-        result = await self.session.execute(stmt, params)
+        self.session.add(orm_profile)
+        await self.session.flush()
         await self.session.commit()
-        return ProfileRow.from_row(result.one())
+        return self._to_domain(orm_profile)
 
-    async def get_by_id(self, profile_id: str) -> ProfileRow | None:
-        stmt = text(
-            """
-            SELECT id, user_id, first_name, last_name, birth_date,
-                   gender, interests, city, created_at, updated_at
-            FROM profiles
-            WHERE id = :profile_id
-            """
-        )
-        result = await self.session.execute(stmt, {"profile_id": profile_id})
-        row = result.one_or_none()
-        return ProfileRow.from_row(row) if row else None
+    async def get_by_id(self, profile_id: str) -> DomainProfile | None:
+        orm_profile = await self.session.get(ORMProfile, profile_id)
+        if orm_profile is None:
+            return None
+        return self._to_domain(orm_profile)
 
-    async def get_by_user_id(self, user_id: str) -> ProfileRow | None:
-        stmt = text(
-            """
-            SELECT id, user_id, first_name, last_name, birth_date,
-                   gender, interests, city, created_at, updated_at
-            FROM profiles
-            WHERE user_id = :user_id
-            """
-        )
-        result = await self.session.execute(stmt, {"user_id": user_id})
-        row = result.one_or_none()
-        return ProfileRow.from_row(row) if row else None
+    async def get_by_user_id(self, user_id: str) -> DomainProfile | None:
+        stmt = select(ORMProfile).where(ORMProfile.user_id == user_id)
+        orm_profile = (await self.session.scalars(stmt)).one_or_none()
+        if orm_profile is None:
+            return None
+        return self._to_domain(orm_profile)
 
-    async def search_by_name(self, first_name: str, last_name: str) -> list[ProfileRow]:
-        stmt = text(
-            """
-            SELECT id, user_id, first_name, last_name, birth_date,
-                   gender, interests, city, created_at, updated_at
-            FROM profiles
-            WHERE first_name LIKE :first_name
-              AND last_name LIKE :last_name
-            """
+    async def search_by_name(self, first_name: str, last_name: str) -> list[DomainProfile]:
+        stmt = select(ORMProfile).where(
+            ORMProfile.first_name.like(f"{first_name}%"),
+            ORMProfile.last_name.like(f"{last_name}%"),
         )
-        result = await self.session.execute(
-            stmt,
-            {
-                "first_name": f"{first_name}%",
-                "last_name": f"{last_name}%",
-            },
+        orm_profiles = (await self.session.scalars(stmt)).all()
+        return [self._to_domain(p) for p in orm_profiles]
+
+    def _to_domain(self, orm_profile: ORMProfile) -> DomainProfile:
+        """Map ORM Profile entity to Domain Profile model."""
+        return DomainProfile(
+            id=orm_profile.id,
+            user_id=orm_profile.user_id,
+            first_name=orm_profile.first_name or "",
+            last_name=orm_profile.last_name or "",
+            birth_date=orm_profile.birth_date,
+            gender=orm_profile.gender,
+            interests=orm_profile.interests or [],
+            city=orm_profile.city,
         )
-        rows = result.fetchall()
-        return [ProfileRow.from_row(row) for row in rows]
